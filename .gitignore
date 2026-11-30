@@ -1,13 +1,87 @@
+# ---------------------------------------------------------------------------
+# Dependencies
+# ---------------------------------------------------------------------------
 node_modules/
+.pnpm-store/
+.pnpm-debug.log*
+
+# ---------------------------------------------------------------------------
+# Build and generated output
+# ---------------------------------------------------------------------------
 dist/
+dist-ssr/
+*.tsbuildinfo
+*.local
+# Generated from node_modules/7z-wasm by scripts/sync-assets.mjs
 public/wasm/
+
+# ---------------------------------------------------------------------------
+# Local tools, caches and research notes
+# ---------------------------------------------------------------------------
 .cache/
 .tools/
 .research/
+
+# ---------------------------------------------------------------------------
+# Test, coverage and Playwright output
+# ---------------------------------------------------------------------------
+coverage/
+.nyc_output/
 test-results/
 playwright-report/
-coverage/
-*.log
+blob-report/
+playwright/.cache/
+
+# ---------------------------------------------------------------------------
+# Vite / editor caches
+# ---------------------------------------------------------------------------
+.vite/
+.vite-inspect/
+*.timestamp-*
+.eslintcache
+.stylelintcache
+*.sw?
+
+# ---------------------------------------------------------------------------
+# Environment files
+# ---------------------------------------------------------------------------
 .env
 .env.*
 !.env.example
+.env.*.local
+
+# ---------------------------------------------------------------------------
+# Logs and temporary files
+# ---------------------------------------------------------------------------
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.pid
+*.seed
+*.orig
+*.rej
+tmp/
+temp/
+
+# ---------------------------------------------------------------------------
+# OS / editor metadata
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/
+.history/
+.fleet/
+*.code-workspace
+
+# ---------------------------------------------------------------------------
+# Other package-manager lockfiles (this project uses pnpm)
+# ---------------------------------------------------------------------------
+package-lock.json
+yarn.lock
+bun.lock
+bun.lockb
