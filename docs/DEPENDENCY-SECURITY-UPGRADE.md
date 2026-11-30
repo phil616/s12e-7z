@@ -1,0 +1,22 @@
+# 依赖版本安全整改（待验证）
+ 
+## JS 工具链
+- Vite 6.0.7 → 6.4.6：GHSA-p4f5-76q4-ffq7、GHSA-8g5g-mxqh-grgj 等；保留 Vite 6 主版本以减少迁移风险。
+- Vitest 2.1.8 → 5.1.2：GHSA-9crc-q9x8-hgqq、GHSA-5xrq-8626-4rwp、GHSA-82fw-gwwq-j7x9；Vitest 5 支持 Vite >=6.4，Node.js 最低版本相应提高。
+- Playwright 1.49.1 → 1.65.1：GHSA-7mvr-c777-76hp / CVE-2025-59288。
+- 所有目标版本均精确固定。不要手工伪造 pnpm-lock.yaml 的完整性哈希。
+ 
+## WASM
+npm 7z-wasm@1.2.0 仍是已发布的最新版本，包含 7-Zip 24.09。当前生产代码仍使用这一版本。新增 Dockerfile.candidate 仅用于构建 26.06 候选产物，不表示漏洞已修复，不修改现有 manifest 或测试中的版本。
+ 
+官方源码包： https://github.com/ip7z/7zip/releases/tag/26.06
+候选构建复用现有 Emscripten 移植补丁；若补丁不适配新版源码，构建必须失败，不允许退回 24.09。工具链镜像标签须在正式集成前锁定 digest。
+ 
+## 合并门槛
+1. 使用 Node.js 24 和 pnpm 12.4.2 运行 `pnpm install --lockfile-only --no-frozen-lockfile`，审查并提交真实的新锁文件（CI 提供候选 artifact）。生产 Dockerfile 继续使用 frozen-lockfile。
+2. 使用 frozen-lockfile 安装，运行 `pnpm audit`、`pnpm audit --prod`、`pnpm verify:assets`、`pnpm test`、`pnpm build`、`pnpm test:e2e`，处理兼容性问题与传递依赖漏洞。
+3. 构建并审计候选 WASM，检查实际 CLI 版本、随机数来源、独立原生 7-Zip 解密及错误密码拒绝，验证浏览器 WORKERFS、SFX 和大文件行为。
+4. 将经验证的候选 JS/WASM 打包为受控依赖或本地资产，更新实际加载路径、manifest、测试与许可信息，再运行完整测试。禁止仅修改声明版本。
+5. 评估 Caddy 镜像、Vue 等剩余依赖，更新 SBOM 并扫描最终镜像。
+ 
+本 PR 处于草稿状态：未在本地安装、编译或执行测试；旧锁文件与新 package.json 暂不一致，不能直接合并。CI 不自动写仓库，锁文件及 WASM 候选需人工审查后提交。

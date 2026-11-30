@@ -1,0 +1,48 @@
+name: Dependency security validation
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm install --global pnpm@12.4.2
+      - name: Resolve candidate lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: candidate-pnpm-lock
+          path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm verify:assets
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+        env:
+          PW_CHANNEL: bundled
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
+      - name: Require reviewed lockfile in Git
+        run: git diff --exit-code -- pnpm-lock.yaml
+  wasm-candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Build 7-Zip 26.06 candidate
+        run: |
+          docker build -f third_party/7z-wasm/Dockerfile.candidate -t web7z-wasm-candidate third_party/7z-wasm
+          mkdir -p "$RUNNER_TEMP/wasm-candidate"
+          docker run --rm -v "$RUNNER_TEMP/wasm-candidate:/out" web7z-wasm-candidate
+          cd "$RUNNER_TEMP/wasm-candidate"
+          sha256sum -c SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: 7zip-26.06-wasm-candidate
+          path: ${{ runner.temp }}/wasm-candidate/

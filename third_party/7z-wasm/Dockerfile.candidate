@@ -1,0 +1,19 @@
+# Candidate only: does not replace the deployed npm artifacts.
+FROM emscripten/emsdk:4.0.10
+SHELL ["/bin/bash", "-o", "pipefail", "-c"]
+WORKDIR /7z-src
+RUN curl -fSL --retry 3 https://github.com/ip7z/7zip/releases/download/26.06/7z2606-src.tar.xz -o /tmp/7z-src.tar.xz \
+    && echo 'a4e374c8f864f51df48c2cfd0e1413ec3b2ea030deae852d6a655402ebb61ac4  /tmp/7z-src.tar.xz' | sha256sum -c - \
+    && tar -xJf /tmp/7z-src.tar.xz \
+    && rm /tmp/7z-src.tar.xz
+COPY 7zz-emcc.patch /tmp/7zz-emcc.patch
+RUN git apply --check /tmp/7zz-emcc.patch && git apply /tmp/7zz-emcc.patch
+WORKDIR /7z-src/CPP/7zip/Bundles/Alone2
+ENV ST_MODE=1
+ENV LDFLAGS_EMCC="-O2 -lnodefs.js -lworkerfs.js -s EXPORTED_RUNTIME_METHODS=['FS','NODEFS','WORKERFS','callMain'] -s ALLOW_MEMORY_GROWTH=1 -s MODULARIZE=1 -s EXPORT_ES6=1 -s EXPORT_NAME=SevenZip --post-js post.js --pre-js pre.js"
+RUN emmake make -j2 -f makefile.emcc \
+    && mkdir -p /candidate \
+    && cp _o/7zz.js /candidate/7zz.es6.js \
+    && cp _o/7zz.wasm /candidate/7zz.wasm \
+    && cd /candidate && sha256sum 7zz.es6.js 7zz.wasm > SHA256SUMS
+CMD ["bash", "-c", "cp /candidate/* /out/"]
