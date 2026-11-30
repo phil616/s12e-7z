@@ -15,6 +15,10 @@ jobs:
       - run: npm install --global pnpm@12.4.2
       - name: Resolve candidate lockfile
         run: pnpm install --lockfile-only --no-frozen-lockfile --ignore-scripts
+      - name: Record generated lockfile for review
+        run: |
+          sha256sum pnpm-lock.yaml
+          base64 -w 120 pnpm-lock.yaml | sed 's/^/LOCKFILE_B64: /'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: candidate-pnpm-lock

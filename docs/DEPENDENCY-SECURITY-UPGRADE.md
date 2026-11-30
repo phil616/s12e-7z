@@ -1,6 +1,7 @@
 # 依赖版本安全整改（待验证）
  
 ## JS 工具链
+- Vue 3.5.13 → 3.5.42：修复 CI 报告的 [GHSA-g2v6-rqmx-r4w6](https://github.com/advisories/GHSA-g2v6-rqmx-r4w6)。
 - Vite 6.0.7 → 6.4.6：GHSA-p4f5-76q4-ffq7、GHSA-8g5g-mxqh-grgj 等；保留 Vite 6 主版本以减少迁移风险。
 - Vitest 2.1.8 → 5.1.2：GHSA-9crc-q9x8-hgqq、GHSA-5xrq-8626-4rwp、GHSA-82fw-gwwq-j7x9；Vitest 5 支持 Vite >=6.4，Node.js 最低版本相应提高。
 - Playwright 1.49.1 → 1.65.1：GHSA-7mvr-c777-76hp / CVE-2025-59288。
@@ -10,7 +11,7 @@
 npm 7z-wasm@1.2.0 仍是已发布的最新版本，包含 7-Zip 24.09。当前生产代码仍使用这一版本。新增 Dockerfile.candidate 仅用于构建 26.06 候选产物，不表示漏洞已修复，不修改现有 manifest 或测试中的版本。
  
 官方源码包： https://github.com/ip7z/7zip/releases/tag/26.06
-候选构建复用现有 Emscripten 移植补丁；若补丁不适配新版源码，构建必须失败，不允许退回 24.09。工具链镜像标签须在正式集成前锁定 digest。
+候选构建使用针对 26.06 的 adapt-26.06.py（严格检查替换片段），不再直接套用 24.09 补丁。工具链镜像已按首次 CI 解析出的 digest 固定。编译与运行验证仍待完成。
  
 ## 合并门槛
 1. 使用 Node.js 24 和 pnpm 12.4.2 运行 `pnpm install --lockfile-only --no-frozen-lockfile`，审查并提交真实的新锁文件（CI 提供候选 artifact）。生产 Dockerfile 继续使用 frozen-lockfile。
