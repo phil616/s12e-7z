@@ -1,0 +1,45 @@
+{
+  "sevenZipWasm": {
+    "package": "7z-wasm",
+    "packageVersion": "1.2.0",
+    "upstreamVersion": "24.09",
+    "upstreamDate": "2024-11-29",
+    "repository": "https://github.com/use-strict/7z-wasm",
+    "tarball": "https://registry.npmjs.org/7z-wasm/-/7z-wasm-1.2.0.tgz",
+    "tarballSha256": "add07182a789aec966837acb4d75bf97ca8d322f046016d4abc1f4153746e997",
+    "js": {
+      "file": "7zz.es6.js",
+      "sha256": "f2010cb8d734cac7290a2b27278b30f2bbcd0d354f900173b4cad6b7d46a767a"
+    },
+    "wasm": {
+      "file": "7zz.wasm",
+      "sha256": "e16c6997e2eaa89575c0dd1f305074be629c3f4d87246244d37fd19debc8a285"
+    },
+    "license": "LGPL-2.1-or-later with unRAR restriction (Rar/Rar5 decoder code is compiled into 7zz.wasm)"
+  },
+  "sfx": {
+    "module": "7z.sfx",
+    "version": "26.06",
+    "architecture": "x86 (i386, PE32, Windows GUI; runs on 32-bit and 64-bit Windows)",
+    "machine": "i386",
+    "subsystem": "windows-gui",
+    "sourceInstaller": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
+    "installerSha256": "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
+    "extractedWith": "official 7z-wasm 1.2.0 (7-Zip 24.09) PE handler; output is byte-identical to the 7z.sfx member of the official 26.06 installer",
+    "sha256": "73af2700392aa92bc9342ae63844dfeed157d8d68bd356326a9bddb5e9e312d7",
+    "size": 214016,
+    "license": "LGPL-2.1-or-later (7-Zip Extra licensing; 7z.sfx contains no unRAR code)"
+  },
+  "testTools": {
+    "sevenZa": {
+      "version": "26.06",
+      "architecture": "x86-64",
+      "sourceArchive": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-extra.7z",
+      "archiveSha256": "396c180f12d2247c24b0b1fcd482c6fc2a2700f61211ffede1061dd971f5e104",
+      "member": "x64/7za.exe",
+      "sha256": "dd3757f31c97e33776f2590317d4fb12f2da075db3dbb1e3f94d0f2a01d84ffa",
+      "size": 1328640,
+      "purpose": "Optional native cross-verification of archives produced by the WASM build"
+    }
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "name": "web7z",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Browser-only 7-Zip AES-256 encryption and Windows self-extracting archive generator",
+  "license": "MIT",
+  "packageManager": "pnpm@12.4.2",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "node scripts/sync-assets.mjs && vite",
+    "build": "node scripts/sync-assets.mjs && vue-tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "vue-tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm build && playwright test",
+    "verify:assets": "node scripts/verify-assets.mjs",
+    "fetch:sfx": "node scripts/fetch-sfx.mjs",
+    "fetch:test-cli": "node scripts/fetch-test-cli.mjs",
+    "cross-verify": "node scripts/cross-verify.mjs"
+  },
+  "dependencies": {
+    "7z-wasm": "1.2.0",
+    "vue": "3.5.13"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.49.1",
+    "@types/node": "22.10.2",
+    "@vitejs/plugin-vue": "5.2.1",
+    "typescript": "5.7.2",
+    "vite": "6.0.7",
+    "vitest": "2.1.8",
+    "vue-tsc": "2.2.0"
+  }
+}
