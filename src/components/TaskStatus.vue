@@ -1,6 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { OutputFormat, TaskResult, TaskStage } from '../lib/domain'
+import { Close, Download, RefreshLeft } from '@element-plus/icons-vue'
+import type {
+  OutputFormat,
+  SourceType,
+  TaskResult,
+  TaskStage,
+} from '../lib/domain'
 import { TASK_STAGES } from '../lib/domain'
 import type { Messages } from '../lib/i18n'
 import type { UiPhase } from '../lib/ui'
@@ -13,6 +19,8 @@ const props = defineProps<{
   phase: UiPhase
   stage: TaskStage | null
   format: OutputFormat
+  sourceType: SourceType
+  encrypted: boolean
   elapsedSeconds: number
   result: TaskResult | null
   error: TaskFailure | null
@@ -34,6 +42,10 @@ const currentIndex = computed(() => {
   if (!props.stage) return 0
   return visibleStages.value.indexOf(props.stage)
 })
+const activeStep = computed(() =>
+  props.phase === 'done' ? visibleStages.value.length : Math.max(0, currentIndex.value),
+)
+const stepStatus = computed(() => (props.phase === 'done' ? 'success' : 'process'))
 const statusLabel = computed(() => {
   if (props.phase === 'idle') return props.t.task.idle
   if (running.value) return props.t.task.stages[props.phase as TaskStage]
@@ -41,96 +53,129 @@ const statusLabel = computed(() => {
   if (props.phase === 'cancelled') return props.t.task.cancelled
   return props.t.task.failed
 })
+const statusType = computed(() => {
+  if (props.phase === 'done') return 'success'
+  if (props.phase === 'error') return 'danger'
+  if (props.phase === 'cancelled') return 'warning'
+  if (props.phase === 'idle') return 'info'
+  return 'primary'
+})
+const modeSummary = computed(() => props.t.modes.summary(props.sourceType, props.encrypted))
 const errorText = computed(() => {
   if (!props.error) return ''
   return props.t.errors.codes[props.error.code] ?? props.error.message
 })
+const resultNote = computed(() => {
+  if (!props.result) return ''
+  if (props.result.format === 'exe') {
+    return props.encrypted ? props.t.result.exeEncryptedNote : props.t.result.exePlainNote
+  }
+  return props.t.result.note7z
+})
 
-function stageState(index: number): 'done' | 'active' | 'pending' {
-  if (props.phase === 'done' || index < currentIndex.value) return 'done'
-  if (running.value && index === currentIndex.value) return 'active'
-  return 'pending'
+function stageTitle(item: TaskStage): string {
+  if (item === 'compressing' && !props.encrypted) return props.t.task.compressingPlain
+  return props.t.task.stages[item]
 }
 </script>
 
 <template>
-  <section class="card task-card" aria-labelledby="task-title" aria-live="polite">
-    <div class="card-heading">
-      <h2 id="task-title">{{ t.task.title }}</h2>
-      <span v-if="elapsedSeconds > 0" class="pill">
-        {{ t.task.elapsed(formatDuration(elapsedSeconds)) }}
-      </span>
-    </div>
-
-    <div class="task-status">
-      <span class="status-dot" :class="phase" aria-hidden="true"></span>
-      <span class="status-text">{{ statusLabel }}</span>
-    </div>
-
-    <ol v-if="running || phase === 'done'" class="stage-list">
-      <li v-for="(item, index) in visibleStages" :key="item" class="stage-item" :class="stageState(index)">
-        <span class="stage-marker" aria-hidden="true">
-          <svg v-if="stageState(index) === 'done'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="m5 12 4.5 4.5L19 7" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          <span v-else>{{ index + 1 }}</span>
-        </span>
-        <span>{{ t.task.stages[item] }}</span>
-      </li>
-    </ol>
-
-    <div v-if="running" class="progress-block">
-      <div class="indeterminate" role="progressbar" aria-valuetext="indeterminate">
-        <span></span>
+  <el-card class="web-card task-card" shadow="never">
+    <template #header>
+      <div class="card-heading">
+        <span>{{ t.task.title }}</span>
+        <div class="status-tags">
+          <el-tag effect="plain" round>{{ modeSummary }}</el-tag>
+          <el-tag :type="encrypted ? 'success' : 'warning'" effect="plain" round>
+            {{ encrypted ? t.modes.encryptedTag : t.modes.unencryptedTag }}
+          </el-tag>
+          <el-tag v-if="elapsedSeconds > 0" type="info" effect="plain" round>
+            {{ t.task.elapsed(formatDuration(elapsedSeconds)) }}
+          </el-tag>
+        </div>
       </div>
+    </template>
+
+    <div class="task-status-line">
+      <el-tag :type="statusType" effect="dark" round>{{ statusLabel }}</el-tag>
+    </div>
+
+    <template v-if="running">
+      <el-steps :active="activeStep" :process-status="stepStatus" finish-status="success" align-center>
+        <el-step v-for="item in visibleStages" :key="item" :title="stageTitle(item)" />
+      </el-steps>
+      <el-progress
+        class="task-progress"
+        :percentage="0"
+        :indeterminate="true"
+        :show-text="false"
+        :stroke-width="6"
+      />
       <p class="hint">{{ t.task.indeterminate }}</p>
       <p class="hint">{{ t.task.cancelHint }}</p>
-      <button type="button" class="button danger" @click="emit('cancel')">
+      <el-button type="danger" plain :icon="Close" @click="emit('cancel')">
         {{ t.actions.cancel }}
-      </button>
-    </div>
+      </el-button>
+    </template>
 
-    <div v-else-if="phase === 'done' && result" class="result-block">
-      <h3>{{ t.result.title }}</h3>
-      <dl class="result-grid">
-        <dt>{{ t.result.name }}</dt>
-        <dd class="mono">{{ result.filename }}</dd>
-        <dt>{{ t.result.size }}</dt>
-        <dd>{{ formatBytes(result.size) }}</dd>
-        <dt>{{ t.result.hash }}</dt>
-        <dd class="mono hash">{{ result.archiveSha256 }}</dd>
-      </dl>
-      <p class="hint">{{ result.format === 'exe' ? t.result.exeNote : t.result.note7z }}</p>
-      <div class="result-actions">
-        <button type="button" class="button primary" :disabled="!downloadUrl" @click="emit('download')">
-          {{ t.result.download }}
-        </button>
-        <button type="button" class="button secondary" @click="emit('newTask')">
-          {{ t.actions.newTask }}
-        </button>
-      </div>
-    </div>
+    <template v-else-if="phase === 'done' && result">
+      <el-result icon="success" :title="t.result.title">
+        <template #extra>
+          <el-descriptions :column="1" border size="small" class="result-descriptions">
+            <el-descriptions-item :label="t.result.name">
+              <span class="mono">{{ result.filename }}</span>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t.result.size">
+              {{ formatBytes(result.size) }}
+            </el-descriptions-item>
+            <el-descriptions-item :label="t.result.encryption">
+              <el-tag :type="encrypted ? 'success' : 'warning'" effect="plain" round>
+                {{ encrypted ? t.result.encryptedValue : t.result.unencryptedValue }}
+              </el-tag>
+            </el-descriptions-item>
+            <el-descriptions-item :label="t.result.hash">
+              <span class="mono hash">{{ result.archiveSha256 }}</span>
+            </el-descriptions-item>
+          </el-descriptions>
+          <p class="hint result-note">{{ resultNote }}</p>
+          <div class="result-actions">
+            <el-button type="primary" :icon="Download" :disabled="!downloadUrl" @click="emit('download')">
+              {{ t.result.download }}
+            </el-button>
+            <el-button :icon="RefreshLeft" @click="emit('newTask')">
+              {{ t.actions.newTask }}
+            </el-button>
+          </div>
+        </template>
+      </el-result>
+    </template>
 
-    <div v-else-if="phase === 'error' && error" class="error-block" role="alert">
-      <h3>{{ t.errors.title }}</h3>
-      <p>{{ errorText }}</p>
-      <p class="hint mono">{{ t.errors.code }}: {{ error.code }}</p>
-      <details v-if="error.detail">
-        <summary>{{ t.errors.detail }}</summary>
-        <pre class="detail-pre">{{ error.detail }}</pre>
-      </details>
-      <button type="button" class="button secondary" @click="emit('newTask')">
-        {{ t.actions.newTask }}
-      </button>
-    </div>
+    <template v-else-if="phase === 'error' && error">
+      <el-result icon="error" :title="t.errors.title" :sub-title="errorText">
+        <template #extra>
+          <p class="hint mono">{{ t.errors.code }}: {{ error.code }}</p>
+          <el-collapse v-if="error.detail" class="error-details">
+            <el-collapse-item :title="t.errors.detail" name="detail">
+              <pre class="detail-pre">{{ error.detail }}</pre>
+            </el-collapse-item>
+          </el-collapse>
+          <el-button :icon="RefreshLeft" @click="emit('newTask')">
+            {{ t.actions.newTask }}
+          </el-button>
+        </template>
+      </el-result>
+    </template>
 
-    <div v-else-if="phase === 'cancelled'" class="cancelled-block">
-      <p>{{ t.task.cancelled }}</p>
-      <button type="button" class="button secondary" @click="emit('newTask')">
-        {{ t.actions.newTask }}
-      </button>
-    </div>
+    <template v-else-if="phase === 'cancelled'">
+      <el-result icon="warning" :title="t.task.cancelled">
+        <template #extra>
+          <el-button :icon="RefreshLeft" @click="emit('newTask')">
+            {{ t.actions.newTask }}
+          </el-button>
+        </template>
+      </el-result>
+    </template>
 
-    <p v-else class="hint">{{ t.task.idle }}</p>
-  </section>
+    <el-empty v-else :description="t.task.idle" :image-size="64" />
+  </el-card>
 </template>

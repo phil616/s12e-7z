@@ -56,6 +56,7 @@ export interface InputFile {
 export interface CreateOptions {
   password: string
   level?: CompressionLevel
+  encrypt?: boolean
   encryptHeader?: boolean
 }
 
@@ -80,6 +81,7 @@ export async function createArchiveWithWasm(
   const args = buildSevenZipArgs(
     {
       level: options.level ?? 5,
+      encrypt: options.encrypt ?? true,
       encryptHeader: options.encryptHeader ?? true,
       password: options.password,
     },
@@ -116,9 +118,10 @@ export async function extractWithWasm(
   module.FS.writeFile('/work/archive.bin', archive)
   let status: number | undefined
   try {
+    const passwordArgs = password.length > 0 ? [`-p${password}`] : []
     const args = testMode
-      ? ['t', '/work/archive.bin', '-y', `-p${password}`]
-      : ['x', '/work/archive.bin', '-o/out', '-y', `-p${password}`]
+      ? ['t', '/work/archive.bin', '-y', ...passwordArgs]
+      : ['x', '/work/archive.bin', '-o/out', '-y', ...passwordArgs]
     status = module.callMain(args)
   } catch (error) {
     return { ok: false, files: {}, error: `7-Zip threw: ${String(error)}` }
@@ -146,7 +149,8 @@ export async function listWithWasm(archive: Uint8Array, password: string): Promi
   module.FS.writeFile('/work/archive.bin', archive)
   let status: number | undefined
   try {
-    status = module.callMain(['l', '-slt', `/work/archive.bin`, `-p${password}`])
+    const passwordArgs = password.length > 0 ? [`-p${password}`] : []
+    status = module.callMain(['l', '-slt', `/work/archive.bin`, ...passwordArgs])
   } catch (error) {
     return { ok: false, text: logs.join(''), error: `7-Zip threw: ${String(error)}` }
   }
@@ -183,7 +187,9 @@ export interface SfxRun {
 }
 
 export function runSfx(exePath: string, password: string, outDir: string): SfxRun {
-  const result = spawnSync(exePath, ['-y', `-o${outDir}`, `-p${password}`], {
+  const args = ['-y', `-o${outDir}`]
+  if (password.length > 0) args.push(`-p${password}`)
+  const result = spawnSync(exePath, args, {
     timeout: 120_000,
     encoding: 'utf8',
     windowsHide: true,

@@ -5,6 +5,7 @@ import {
   sanitizeArchivePath,
   sanitizeSegment,
   totalSize,
+  validateSourceEntries,
   type RawFileEntry,
 } from '../../src/lib/files'
 
@@ -58,6 +59,26 @@ describe('sanitizeArchivePath', () => {
     const deep = Array.from({ length: 4 }, () => 'd'.repeat(70)).join('/')
     expect(deep.length).toBeGreaterThan(240)
     expect(() => sanitizeArchivePath(deep)).toThrow(/exceeds/)
+  })
+})
+
+describe('validateSourceEntries', () => {
+  it('accepts exactly one flat file in single mode', () => {
+    expect(() => validateSourceEntries([entry('a.txt')], 'single')).not.toThrow()
+    expect(() => validateSourceEntries([entry('a.txt'), entry('b.txt')], 'single')).toThrow(
+      FileSelectionError,
+    )
+    expect(() => validateSourceEntries([entry('dir/a.txt')], 'single')).toThrow(FileSelectionError)
+  })
+
+  it('accepts multiple flat files but no folders in multi mode', () => {
+    expect(() => validateSourceEntries([entry('a.txt'), entry('b.txt')], 'multi')).not.toThrow()
+    expect(() => validateSourceEntries([entry('dir/a.txt')], 'multi')).toThrow(FileSelectionError)
+  })
+
+  it('requires directory paths in folder mode', () => {
+    expect(() => validateSourceEntries([entry('folder/a.txt')], 'folder')).not.toThrow()
+    expect(() => validateSourceEntries([entry('a.txt')], 'folder')).toThrow(FileSelectionError)
   })
 })
 

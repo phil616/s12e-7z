@@ -62,6 +62,23 @@ describe('7z-wasm archive creation', () => {
     expect(listing.text).toContain('Encrypted = +')
   })
 
+  it('creates and extracts an unencrypted archive without a password', async () => {
+    const { bytes } = await createArchiveWithWasm(INPUTS, {
+      password: '',
+      encrypt: false,
+    })
+    const listing = await listWithWasm(bytes, '')
+    expect(listing.ok, listing.error).toBe(true)
+    expect(listing.text).not.toContain('7zAES')
+    expect(listing.text).not.toContain('Encrypted = +')
+
+    const extraction = await extractWithWasm(bytes, '')
+    expect(extraction.ok, extraction.error).toBe(true)
+    for (const input of INPUTS) {
+      expect(sha256(extraction.files[input.path])).toBe(sha256(input.data))
+    }
+  })
+
   it('uses the Copy method at level 0', async () => {
     const { bytes } = await createArchiveWithWasm(INPUTS, { password: PASSWORD, level: 0 })
     const listing = await listWithWasm(bytes, PASSWORD)
@@ -184,5 +201,21 @@ describe.skipIf(process.platform !== 'win32')('SFX EXE integration', () => {
     const wrong = runSfx(exePath, 'wrong-password', wrongDir)
     expect(wrong.status).not.toBe(0)
     expect(fs.readdirSync(wrongDir)).toEqual([])
+  })
+
+  it('wraps an unencrypted archive and extracts without a password', async () => {
+    const { bytes } = await createArchiveWithWasm(INPUTS, { password: '', encrypt: false })
+    const sfx = fs.readFileSync(path.resolve('public/sfx/7z.sfx'))
+    const exe = Buffer.concat([sfx, Buffer.from(bytes)])
+    const dir = tempDir()
+    const exePath = path.join(dir, 'plain.exe')
+    fs.writeFileSync(exePath, exe)
+    const outDir = path.join(dir, 'out')
+    fs.mkdirSync(outDir)
+    const result = runSfx(exePath, '', outDir)
+    expect(result.status, result.stderr).toBe(0)
+    for (const input of INPUTS) {
+      expect(sha256(fs.readFileSync(path.join(outDir, input.path)))).toBe(sha256(input.data))
+    }
   })
 })

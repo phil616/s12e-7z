@@ -2,6 +2,11 @@
 
 export type OutputFormat = '7z' | 'exe'
 
+/** What the user selected as the archive source. */
+export type SourceType = 'single' | 'multi' | 'folder'
+
+export const SOURCE_TYPES: readonly SourceType[] = ['single', 'multi', 'folder']
+
 export type CompressionLevel = 0 | 1 | 5 | 9
 
 export const COMPRESSION_LEVELS: readonly CompressionLevel[] = [0, 1, 5, 9]
@@ -22,6 +27,9 @@ export interface ArchiveSettings {
   /** Filename without extension, already sanitized. */
   baseName: string
   level: CompressionLevel
+  sourceType: SourceType
+  /** When false the archive is created without a password (-p omitted). */
+  encrypt: boolean
   encryptHeader: boolean
   password: string
 }

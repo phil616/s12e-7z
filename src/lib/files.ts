@@ -1,4 +1,4 @@
-import type { SelectedFile } from './domain'
+import type { SelectedFile, SourceType } from './domain'
 
 export const MAX_FILES = 5000
 export const MAX_PATH_CHARS = 240
@@ -7,7 +7,11 @@ export const MAX_SEGMENT_CHARS = 120
 const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\..*)?$/i
 const ILLEGAL_SEGMENT_CHARS = /[<>:"/\\|?*\u0000-\u001f]/g
 
-export type FileSelectionErrorCode = 'INVALID_PATH' | 'PATH_TOO_LONG' | 'TOO_MANY_FILES'
+export type FileSelectionErrorCode =
+  | 'INVALID_PATH'
+  | 'PATH_TOO_LONG'
+  | 'TOO_MANY_FILES'
+  | 'SOURCE_MISMATCH'
 
 export class FileSelectionError extends Error {
   readonly code: FileSelectionErrorCode
@@ -141,7 +145,45 @@ export function totalSize(files: readonly SelectedFile[]): number {
   return files.reduce((sum, file) => sum + file.size, 0)
 }
 
-export async function readDroppedFiles(dataTransfer: DataTransfer): Promise<RawFileEntry[]> {
+/**
+ * Checks that the selected entries match the current task mode. Folder mode
+ * requires relative paths with a directory segment; single/multi-file modes
+ * require flat file names (no dropped folders).
+ */
+export function validateSourceEntries(
+  entries: readonly RawFileEntry[],
+  sourceType: SourceType,
+): void {
+  if (entries.length === 0) return
+  const hasDirectorySegment = (path: string): boolean => /[\\/]/.test(path)
+  if (sourceType === 'single') {
+    if (entries.length !== 1 || hasDirectorySegment(entries[0].path)) {
+      throw new FileSelectionError('SOURCE_MISMATCH', 'Single-file mode needs exactly one file')
+    }
+    return
+  }
+  if (sourceType === 'multi') {
+    if (entries.some((entry) => hasDirectorySegment(entry.path))) {
+      throw new FileSelectionError('SOURCE_MISMATCH', 'Multi-file mode does not accept folders')
+    }
+    return
+  }
+  if (!entries.every((entry) => hasDirectorySegment(entry.path))) {
+    throw new FileSelectionError('SOURCE_MISMATCH', 'Directory mode needs a folder')
+  }
+}
+
+export interface DropOptions {
+  allowFiles?: boolean
+  allowDirectories?: boolean
+}
+
+export async function readDroppedFiles(
+  dataTransfer: DataTransfer,
+  options: DropOptions = {},
+): Promise<RawFileEntry[]> {
+  const allowFiles = options.allowFiles ?? true
+  const allowDirectories = options.allowDirectories ?? true
   const items = Array.from(dataTransfer.items ?? [])
   const entries: FileSystemEntry[] = []
   for (const item of items) {
@@ -151,6 +193,12 @@ export async function readDroppedFiles(dataTransfer: DataTransfer): Promise<RawF
   }
   if (entries.length === 0) {
     return entriesFromFileList(dataTransfer.files ?? [])
+  }
+  if (!allowDirectories && entries.some((entry) => entry.isDirectory)) {
+    throw new FileSelectionError('SOURCE_MISMATCH', 'Folders are not allowed in this mode')
+  }
+  if (!allowFiles && entries.some((entry) => entry.isFile)) {
+    throw new FileSelectionError('SOURCE_MISMATCH', 'Files are not allowed in directory mode')
   }
   const output: RawFileEntry[] = []
   for (const entry of entries) {

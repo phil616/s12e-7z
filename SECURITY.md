@@ -8,7 +8,7 @@
 
 ## 2. 设计与部署假设
 
-- 应用是纯静态前端；所有文件、密码、密钥和归档只在当前页面/Worker 内存中处理。
+- 应用是纯静态前端；所有文件、密码（仅加密模式）、密钥和归档只在当前页面/Worker 内存中处理。
 - 应用与 `wasm/`、`sfx/` 资源必须**同源**并由可信静态服务器提供；不要使用第三方 CDN 或远程代理。
 - 必须通过 **HTTPS 或 localhost** 访问：`crypto.subtle.digest` 只在安全上下文可用。非安全上下文会返回 `WEB_CRYPTO_UNAVAILABLE`，不会降级到不安全的哈希。
 - 生产部署应使用 [Caddyfile](Caddyfile) 或等价配置：`Content-Type: application/wasm`、CSP、`X-Content-Type-Options: nosniff`、缓存策略。不要添加会破坏 Worker/动态 import 的限制。
@@ -21,7 +21,7 @@
 File/Blob (浏览器内存)
    └─ postMessage → 独立 Web Worker
         └─ WORKERFS 只读挂载（不复制输入）→ 7z-wasm (WASM 线性内存)
-             └─ 加密归档 (MEMFS) → Blob
+             └─ 7z 归档（加密或普通，MEMFS）→ Blob
                   ├─ 主线程下载 .7z
                   └─ Worker 内与 7z.sfx 拼接 → Blob → 下载 .exe
 ```
@@ -33,7 +33,9 @@ File/Blob (浏览器内存)
 - 下载使用临时 `Blob` URL；新建任务或卸载页面时 `URL.revokeObjectURL()`。
 - 任务完成/失败/取消后终止 Worker；WASM 实例与密码随 Worker 释放，但见 §8 的内存说明。
 
-## 4. 密码学事实（7z 原生方案）
+## 4. 密码学事实（加密模式）
+
+当界面关闭“加密压缩”时，7-Zip 参数中**不会出现** `-p` 或 `-mhe`；生成的是普通 7z/EXE，不提供机密性，任何拿到文件的人都能解压查看。此时不涉及密码、KDF、salt 或 IV。以下事实仅适用于加密模式。
 
 | 项目 | 值 / 说明 |
 |---|---|
@@ -104,15 +106,15 @@ FS.createDevice('/dev', 'urandom', randomByte)
 - 按源码/二进制检查：不写注册表、不使用临时目录、不创建进程/ShellExecute、不联网；只写用户选择的输出目录及归档内的文件/目录。
 - SFX 构建关闭了符号链接、硬链接、NTFS ADS、ACL 恢复和 Mark-of-the-Web 传播；不会执行归档中的文件，不会自动删除自身，不会安装软件。
 - 路径处理：输出使用归档内相对路径；SFX 自身会中和 `.`/`..` 并修正 Windows 保留名。本项目在写入归档前也会规范化路径（见 §9）。
-- 支持 `-y`、`-o<dir>`、`-p<pw>` 用于自动化验证；`-p` 值必须紧贴开关。无 `-p` 且文件头加密时会弹出密码对话框（人工 GUI 项，见 [MANUAL-GUI-TEST](docs/MANUAL-GUI-TEST.md)）。
+- 支持 `-y`、`-o<dir>`、`-p<pw>` 用于自动化验证；`-p` 值必须紧贴开关。加密归档无 `-p` 且文件头加密时会弹出密码对话框；未加密归档不会提示密码（见 [MANUAL-GUI-TEST](docs/MANUAL-GUI-TEST.md)）。
 - 局限：x86、无签名、无自动更新（SFX 引擎固定在 26.06，需随上游升级）、内部 260 字符路径限制、输出目录默认在 EXE 所在目录。
 
 ## 8. 浏览器内存与密码生命周期
 
-- 每次任务创建独立 Worker；任务完成、失败或取消后调用 `worker.terminate()`，释放 WASM 线性内存与 Worker 持有的密码。
-- 密码通过 `postMessage` 传给 Worker；在 Worker 中以 `-p<password>` argv 传给 7-Zip。argv 只在 WASM 进程参数数组中存在，不写入日志。
+- 每次任务创建独立 Worker；任务完成、失败或取消后调用 `worker.terminate()`，释放 WASM 线性内存与 Worker 持有的数据。
+- 加密模式下，密码通过 `postMessage` 传给 Worker；在 Worker 中以 `-p<password>` argv 传给 7-Zip。argv 只在 WASM 进程参数数组中存在，不写入日志。未加密模式不传递密码。
 - 错误详情会经过脱敏：删除控制字符、把密码原文替换为 `***`、把 `-p...` 参数替换为 `-p***`。
-- 密码保留在 Vue 组件状态中，直到用户点击“新建任务”、完成新任务或关闭页面；这样用户可以在生成后复制随机密码交给收件人。**不会**写入持久化存储。
+- 密码保留在 Vue 组件状态中，直到用户点击“新建任务”、完成新任务或关闭页面；这样用户可以在生成后复制随机密码交给收件人。**不会**写入持久化存储。关闭“加密压缩”时立即清空密码字段。
 - **不要声称 JavaScript 能可靠地对所有敏感内存做物理清零。** JS 字符串不可变、GC 时机不确定；`ArrayBuffer` 可以被覆盖，但副本/引擎内部缓冲不受控。7-Zip C++ 层有 `CKeyInfo::Wipe()`，但无法保证浏览器/OS 的所有副本（swap、崩溃转储、扩展）被清除。
 - 大文件会同时占用：`File`/`Blob`、WASM 线性内存中的输出归档、拼接后的 EXE Blob。默认 256 MiB 上限是内存保护，不是安全边界。
 

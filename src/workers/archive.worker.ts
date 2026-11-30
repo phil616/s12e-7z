@@ -135,7 +135,9 @@ async function loadSevenZip(request: WorkerStartRequest): Promise<{
 
 async function createArchive(request: WorkerStartRequest): Promise<TaskResult> {
   const { settings, files } = request
-  if (!settings.password) throw new Web7zError('PASSWORD_REQUIRED', 'Password is required')
+  if (settings.encrypt && !settings.password) {
+    throw new Web7zError('PASSWORD_REQUIRED', 'Password is required')
+  }
   if (files.length === 0) throw new Web7zError('NO_FILES', 'No files selected')
   const total = files.reduce((sum, file) => sum + file.file.size, 0)
   if (total > request.maxBytes) {

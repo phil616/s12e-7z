@@ -32,6 +32,9 @@ describe('i18n messages', () => {
     ]
     expect(Object.keys(messages.zh.errors.codes).sort()).toEqual(expected.sort())
     expect(Object.keys(messages.en.errors.codes).sort()).toEqual(expected.sort())
+    expect(Object.keys(messages.zh.errors.selection).sort()).toEqual(
+      ['INVALID_PATH', 'PATH_TOO_LONG', 'SOURCE_MISMATCH', 'TOO_MANY_FILES'].sort(),
+    )
   })
 
   it('does not claim AEAD or absolute security', () => {

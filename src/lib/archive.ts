@@ -35,10 +35,11 @@ export function finalFileName(baseName: string, format: OutputFormat): string {
 
 /**
  * Build argv for 7-Zip. Arguments are always passed as an array; no shell is
- * involved. `-mhe=on` is 7-Zip's native header-encryption switch.
+ * involved. `-mhe=on` is 7-Zip's native header-encryption switch. When
+ * encryption is disabled, no password or header-encryption switch is passed.
  */
 export function buildSevenZipArgs(
-  settings: Pick<ArchiveSettings, 'level' | 'encryptHeader' | 'password'>,
+  settings: Pick<ArchiveSettings, 'level' | 'encrypt' | 'encryptHeader' | 'password'>,
   outputPath = '/work/out.7z',
   sourcePath = '.',
 ): string[] {
@@ -49,8 +50,10 @@ export function buildSevenZipArgs(
   } else {
     args.push('-m0=lzma2', `-mx=${level}`)
   }
-  args.push(`-mhe=${settings.encryptHeader ? 'on' : 'off'}`)
-  args.push(`-p${settings.password}`)
+  if (settings.encrypt) {
+    args.push(`-mhe=${settings.encryptHeader ? 'on' : 'off'}`)
+    args.push(`-p${settings.password}`)
+  }
   args.push(outputPath, sourcePath)
   return args
 }

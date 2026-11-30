@@ -1,4 +1,4 @@
-import type { ArchiveErrorCode, CompressionLevel, TaskStage } from './domain'
+import type { ArchiveErrorCode, CompressionLevel, SourceType, TaskStage } from './domain'
 import type { FileSelectionErrorCode } from './files'
 
 export type Locale = 'zh' | 'en'
@@ -9,7 +9,8 @@ const zh = {
     subtitle: '浏览器内 7-Zip 加密与 Windows 自解压归档',
     localBadge: '100% 本地处理',
     language: 'English',
-    version: 'v0.1.0',
+    securityButton: '安全说明',
+    version: 'v0.2.0',
   },
   privacy: {
     headline: '所有文件均在本地处理，不会上传。',
@@ -21,11 +22,33 @@ const zh = {
     max: (limit: string) => `单次任务最多 ${limit}，开始前先检查总大小。`,
     dirs: '空目录不会写入归档；文件名和路径会规范化为 Windows 安全形式。',
     exe: 'Windows EXE 由官方 7-Zip 26.06 SFX 模块拼接，未签名，可能触发 SmartScreen 提示。',
-    crypto: '7z AES-256-CBC 加密；密码丢失后无法恢复。',
+    crypto: '加密模式使用 7z AES-256-CBC；密码丢失后无法恢复。',
+  },
+  modes: {
+    title: '任务模式',
+    source: '来源类型',
+    single: '单文件',
+    multi: '多文件',
+    folder: '目录',
+    singleDesc: '压缩一个文件，保留文件名',
+    multiDesc: '压缩多个文件，保留各自文件名',
+    folderDesc: '压缩整个目录，保留相对路径',
+    encrypt: '加密压缩',
+    encryptOn: '加密',
+    encryptOff: '不加密',
+    encryptionHint: '开启后使用 7z 原生 AES-256；关闭后生成普通 7z/EXE。',
+    encryptedTag: '已加密',
+    unencryptedTag: '未加密',
+    summary: (source: SourceType, encrypted: boolean) =>
+      `${source === 'single' ? '单文件' : source === 'multi' ? '多文件' : '目录'}${
+        encrypted ? '加密压缩' : '压缩'
+      }`,
   },
   files: {
     title: '文件与目录',
-    drop: '拖放文件或文件夹到这里',
+    dropSingle: '拖入一个文件，或点击“选择文件”',
+    dropMulti: '拖入多个文件，或点击“选择文件”',
+    dropFolder: '拖入一个文件夹，或点击“选择文件夹”',
     chooseFiles: '选择文件',
     chooseFolder: '选择文件夹',
     empty: '尚未选择文件',
@@ -37,9 +60,11 @@ const zh = {
     tooLarge: (size: string, limit: string) => `所选文件共 ${size}，超过 ${limit} 上限。`,
     pathNotice: '归档内路径已规范化为 Windows 安全文件名；重复路径会自动加序号。',
     folderNote: '目录选择会保留相对路径。空目录不会被归档。',
+    singleOnly: '单文件模式只能选择一个文件。',
   },
   settings: {
-    title: '归档设置',    format: '输出格式',
+    title: '归档设置',
+    format: '输出格式',
     format7z: '标准 7z',
     format7zDesc: '兼容 7-Zip、p7zip 与其他 7z 工具',
     formatExe: 'Windows EXE',
@@ -56,12 +81,10 @@ const zh = {
     passwordPlaceholder: '输入用于加密的密码',
     confirm: '确认密码',
     confirmPlaceholder: '再次输入密码',
-    show: '显示',
-    hide: '隐藏',
     generate128: '随机 128 位',
     generate256: '随机 256 位',
     copy: '复制',
-    copied: '已复制',
+    copied: '密码已复制',
     copyFailed: '复制失败，请手动选择密码',
     mismatch: '两次输入的密码不一致',
     required: '请输入密码',
@@ -70,6 +93,8 @@ const zh = {
       '隐藏归档内的文件与目录名。关闭后，任何人在不知道密码时也能看到文件名。',
     cryptoNote:
       '使用 7z 原生 AES-256-CBC 加密与 7-Zip 内置密钥派生，不是 AES-GCM 等认证加密。安全性取决于密码强度。',
+    unencryptedNote:
+      '当前为不加密压缩：归档不提供机密性，任何拿到文件的人都能查看内容。',
     exeWarning:
       '生成的 EXE 没有 Authenticode 签名，可能触发 Windows SmartScreen 或杀毒软件提示。请勿关闭系统安全机制来绕过提示。',
   },
@@ -79,6 +104,7 @@ const zh = {
     download: '下载',
     newTask: '新建任务',
     retry: '重试',
+    close: '关闭',
   },
   task: {
     title: '任务状态',
@@ -89,6 +115,7 @@ const zh = {
       compressing: '压缩并加密',
       assembling: '拼接自解压模块',
     } as Record<TaskStage, string>,
+    compressingPlain: '压缩',
     done: '完成',
     cancelled: '已取消',
     failed: '失败',
@@ -101,8 +128,13 @@ const zh = {
     name: '文件名',
     size: '大小',
     hash: '7z 载荷 SHA-256',
+    mode: '任务模式',
+    encryption: '加密',
+    encryptedValue: '已加密（AES-256）',
+    unencryptedValue: '未加密',
     download: '下载文件',
-    exeNote: 'Windows：双击 EXE，输入密码，选择解压目录。',
+    exeEncryptedNote: 'Windows：双击 EXE，输入密码，选择解压目录。',
+    exePlainNote: 'Windows：双击 EXE 即可解压，无需密码。',
     note7z: '可用 7-Zip、p7zip 或其他兼容工具解压。',
   },
   errors: {
@@ -129,7 +161,27 @@ const zh = {
       INVALID_PATH: '存在不安全的文件路径，已阻止归档。',
       PATH_TOO_LONG: '归档内路径过长（上限 240 个字符），请重命名文件。',
       TOO_MANY_FILES: '文件数量超过上限。',
+      SOURCE_MISMATCH: '选择的来源与当前任务模式不匹配，请重新选择。',
     } as Record<FileSelectionErrorCode, string>,
+  },
+  security: {
+    button: '安全说明',
+    title: '安全说明',
+    intro:
+      'Web7z 直接调用 7-Zip WASM 与官方 SFX 模块，不自行实现密码学或归档格式。以下限制与边界请在使用前阅读。',
+    localTitle: '完全本地处理',
+    localBody:
+      '文件、密码与归档只在当前浏览器内存中处理；没有后端、上传、遥测或第三方 CDN。关闭页面或终止任务后，Worker 与 WASM 实例会被释放。',
+    cryptoTitle: '7z 原生加密',
+    cryptoBody:
+      '加密模式使用 AES-256-CBC 与 7-Zip 内置 KDF，不是 AEAD；7-Zip 编码器默认不生成 salt，密码强度决定实际安全性。密码丢失无法恢复。未加密模式不提供机密性。',
+    limitsTitle: '引擎与输入限制',
+    limitsBody:
+      '7z-wasm 1.2.0 基于 7-Zip 24.09，仅用于创建归档；不要使用该构建解压不受信任的第三方归档。默认单次输入上限 256 MiB，并受浏览器内存与约 2 GiB WASM 堆限制。',
+    exeTitle: 'Windows EXE',
+    exeBody:
+      '官方 7-Zip 26.06 SFX 为 32 位 x86 GUI 模块，在 64 位 Windows 上通过 WoW64 运行；EXE 未签名，可能触发 SmartScreen 或杀毒提示。不要通过关闭系统安全机制来绕过。',
+    close: '关闭',
   },
   footer: {
     local: '无上传 · 无遥测 · 无第三方 CDN',
@@ -146,7 +198,8 @@ const en: Messages = {
     subtitle: '7-Zip encryption and Windows self-extracting archives in your browser',
     localBadge: '100% local',
     language: '中文',
-    version: 'v0.1.0',
+    securityButton: 'Security',
+    version: 'v0.2.0',
   },
   privacy: {
     headline: 'All files are processed locally. Nothing is uploaded.',
@@ -158,11 +211,33 @@ const en: Messages = {
     max: (limit: string) => `Up to ${limit} per task; the total size is checked before processing.`,
     dirs: 'Empty folders are not archived; names and paths are normalized to Windows-safe forms.',
     exe: 'The EXE uses the official 7-Zip 26.06 SFX module and is unsigned, so SmartScreen may warn.',
-    crypto: '7z AES-256-CBC; a lost password cannot be recovered.',
+    crypto: 'Encrypted mode uses 7z AES-256-CBC; a lost password cannot be recovered.',
+  },
+  modes: {
+    title: 'Task mode',
+    source: 'Source type',
+    single: 'Single file',
+    multi: 'Multiple files',
+    folder: 'Folder',
+    singleDesc: 'Compress one file, keep its name',
+    multiDesc: 'Compress several files, keep their names',
+    folderDesc: 'Compress a folder tree, keep relative paths',
+    encrypt: 'Encrypted compression',
+    encryptOn: 'Encrypted',
+    encryptOff: 'Not encrypted',
+    encryptionHint: 'Uses native 7z AES-256 when on; off creates a plain 7z/EXE.',
+    encryptedTag: 'Encrypted',
+    unencryptedTag: 'Not encrypted',
+    summary: (source: SourceType, encrypted: boolean) =>
+      `${source === 'single' ? 'Single file' : source === 'multi' ? 'Multiple files' : 'Folder'} ${
+        encrypted ? 'encrypted' : 'plain'
+      }`,
   },
   files: {
     title: 'Files and folders',
-    drop: 'Drop files or folders here',
+    dropSingle: 'Drop one file here, or choose a file',
+    dropMulti: 'Drop several files here, or choose files',
+    dropFolder: 'Drop a folder here, or choose a folder',
     chooseFiles: 'Choose files',
     chooseFolder: 'Choose folder',
     empty: 'No files selected yet',
@@ -174,7 +249,8 @@ const en: Messages = {
     tooLarge: (size: string, limit: string) => `Selected ${size}, above the ${limit} limit.`,
     pathNotice:
       'Archive paths are normalized to Windows-safe names; duplicates get a numeric suffix.',
-    folderNote: 'Folder selection keeps relative paths. Empty folders are not archived.',
+    folderNote: 'Folder mode keeps relative paths. Empty folders are not archived.',
+    singleOnly: 'Single-file mode accepts exactly one file.',
   },
   settings: {
     title: 'Archive settings',
@@ -195,12 +271,10 @@ const en: Messages = {
     passwordPlaceholder: 'Password used for encryption',
     confirm: 'Confirm password',
     confirmPlaceholder: 'Enter the password again',
-    show: 'Show',
-    hide: 'Hide',
     generate128: 'Random 128-bit',
     generate256: 'Random 256-bit',
     copy: 'Copy',
-    copied: 'Copied',
+    copied: 'Password copied',
     copyFailed: 'Copy failed; select the password manually',
     mismatch: 'Passwords do not match',
     required: 'Enter a password',
@@ -209,6 +283,8 @@ const en: Messages = {
       'Hides file and folder names in the archive. When off, names are visible without the password.',
     cryptoNote:
       'Uses native 7z AES-256-CBC encryption and the 7-Zip key derivation function, not AES-GCM or another AEAD scheme. Security depends on password strength.',
+    unencryptedNote:
+      'Plain compression: the archive provides no confidentiality. Anyone with the file can read its contents.',
     exeWarning:
       'The generated EXE is not Authenticode-signed and may trigger Windows SmartScreen or antivirus warnings. Do not disable system protections to bypass warnings.',
   },
@@ -218,6 +294,7 @@ const en: Messages = {
     download: 'Download',
     newTask: 'New task',
     retry: 'Retry',
+    close: 'Close',
   },
   task: {
     title: 'Task status',
@@ -228,6 +305,7 @@ const en: Messages = {
       compressing: 'Compressing and encrypting',
       assembling: 'Assembling the SFX module',
     } as Record<TaskStage, string>,
+    compressingPlain: 'Compressing',
     done: 'Done',
     cancelled: 'Cancelled',
     failed: 'Failed',
@@ -241,8 +319,14 @@ const en: Messages = {
     name: 'File name',
     size: 'Size',
     hash: '7z payload SHA-256',
+    mode: 'Task mode',
+    encryption: 'Encryption',
+    encryptedValue: 'Encrypted (AES-256)',
+    unencryptedValue: 'Not encrypted',
     download: 'Download file',
-    exeNote: 'Windows: double-click the EXE, enter the password and choose an extraction folder.',
+    exeEncryptedNote:
+      'Windows: double-click the EXE, enter the password and choose an extraction folder.',
+    exePlainNote: 'Windows: double-click the EXE to extract; no password is needed.',
     note7z: 'Extract with 7-Zip, p7zip or any compatible tool.',
   },
   errors: {
@@ -269,7 +353,27 @@ const en: Messages = {
       INVALID_PATH: 'An unsafe file path was blocked.',
       PATH_TOO_LONG: 'An archive path is too long (240 character limit). Rename the file.',
       TOO_MANY_FILES: 'Too many files.',
+      SOURCE_MISMATCH: 'The selected source does not match the current task mode.',
     } as Record<FileSelectionErrorCode, string>,
+  },
+  security: {
+    button: 'Security',
+    title: 'Security notes',
+    intro:
+      'Web7z calls 7-Zip WASM and the official SFX module directly. It does not implement cryptography or archive formats itself. Read these limits before use.',
+    localTitle: 'Fully local processing',
+    localBody:
+      'Files, passwords and archives stay in this browser tab. There is no backend, upload, telemetry or third-party CDN. The worker and WASM instance are released when a task ends or the tab closes.',
+    cryptoTitle: 'Native 7z encryption',
+    cryptoBody:
+      'Encrypted mode uses AES-256-CBC and the 7-Zip KDF, not AEAD. The 7-Zip encoder generates no salt by default, so password strength drives security. A lost password cannot be recovered. Plain mode provides no confidentiality.',
+    limitsTitle: 'Engine and input limits',
+    limitsBody:
+      '7z-wasm 1.2.0 is based on 7-Zip 24.09 and is used for archive creation only. Do not use this build to extract untrusted third-party archives. The default input limit is 256 MiB, bounded by browser memory and the ~2 GiB WASM heap.',
+    exeTitle: 'Windows EXE',
+    exeBody:
+      'The official 7-Zip 26.06 SFX is a 32-bit x86 GUI module running under WoW64 on 64-bit Windows. The EXE is unsigned and may trigger SmartScreen or antivirus warnings. Do not disable system protections to bypass them.',
+    close: 'Close',
   },
   footer: {
     local: 'No uploads · no telemetry · no third-party CDN',
@@ -289,7 +393,8 @@ export function detectLocale(): Locale {
   } catch {
     // Storage can be disabled; locale detection is non-critical.
   }
-  const languages = typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]
+  const languages =
+    typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]
   return languages.some((language) => language.toLowerCase().startsWith('zh')) ? 'zh' : 'en'
 }
 

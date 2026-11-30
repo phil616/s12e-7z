@@ -11,6 +11,7 @@ describe('buildSevenZipArgs', () => {
   it('uses LZMA2, level 5, header encryption and a single password argument', () => {
     const args = buildSevenZipArgs({
       level: 5,
+      encrypt: true,
       encryptHeader: true,
       password: 'S3cret with spaces 中文',
     })
@@ -28,20 +29,47 @@ describe('buildSevenZipArgs', () => {
     ])
   })
 
+  it('omits password and header encryption when encryption is disabled', () => {
+    const args = buildSevenZipArgs({
+      level: 5,
+      encrypt: false,
+      encryptHeader: true,
+      password: 'ignored',
+    })
+    expect(args.some((arg) => arg.startsWith('-p'))).toBe(false)
+    expect(args.some((arg) => arg.startsWith('-mhe='))).toBe(false)
+    expect(args).toEqual(['a', '-t7z', '-y', '-bsp0', '-m0=lzma2', '-mx=5', '/work/out.7z', '.'])
+  })
+
   it('uses Copy for level 0 and omits -mx', () => {
-    const args = buildSevenZipArgs({ level: 0, encryptHeader: true, password: 'pw' })
+    const args = buildSevenZipArgs({
+      level: 0,
+      encrypt: true,
+      encryptHeader: true,
+      password: 'pw',
+    })
     expect(args).toContain('-m0=copy')
     expect(args.some((arg) => arg.startsWith('-mx='))).toBe(false)
   })
 
   it('can disable header encryption explicitly', () => {
-    const args = buildSevenZipArgs({ level: 9, encryptHeader: false, password: 'pw' })
+    const args = buildSevenZipArgs({
+      level: 9,
+      encrypt: true,
+      encryptHeader: false,
+      password: 'pw',
+    })
     expect(args).toContain('-mhe=off')
     expect(args).toContain('-mx=9')
   })
 
   it('keeps the password as one argv element even when it starts with a dash', () => {
-    const args = buildSevenZipArgs({ level: 5, encryptHeader: true, password: '-dash-pass' })
+    const args = buildSevenZipArgs({
+      level: 5,
+      encrypt: true,
+      encryptHeader: true,
+      password: '-dash-pass',
+    })
     expect(args.filter((arg) => arg === '-dash-pass' || arg === '-p-dash-pass')).toHaveLength(1)
     expect(args).toContain('-p-dash-pass')
   })

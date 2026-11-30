@@ -1,4 +1,4 @@
-export const APP_VERSION = '0.1.0'
+export const APP_VERSION = '0.2.0'
 
 /** Default maximum total input size, in MiB. */
 export const DEFAULT_MAX_TOTAL_MB = 256

@@ -9,6 +9,9 @@
 | **7z-wasm**（npm） | **1.2.0**（上游 7-Zip **24.09**） | 浏览器内创建 7z / LZMA2 / AES-256 | LGPL-2.1+ **含 unRAR 限制** | `dependencies`；构建时由脚本复制到 `public/wasm/` |
 | **官方 7-Zip SFX** | **26.06**（`7z.sfx`） | Windows GUI 自解压模块 | 7-Zip Extra：**LGPL-2.1+**（无 unRAR 条款） | `public/sfx/7z.sfx`（二进制提交） |
 | Vue | 3.5.13 | UI | MIT | `dependencies` |
+| Element Plus | 2.14.9 | 企业级组件库 | MIT | `dependencies` |
+| @element-plus/icons-vue | 2.3.2 | 图标 | MIT | `dependencies` |
+| unplugin-vue-components | 32.1.0 | Element Plus 按需引入 | MIT | devDependency |
 | Vite | 6.0.7 | 构建/开发/预览 | MIT | devDependency |
 | TypeScript | 5.7.2 | 类型检查 | Apache-2.0 | devDependency |
 | Vitest | 2.1.8 | 单元/集成测试 | MIT | devDependency |
@@ -41,7 +44,16 @@
 
 7z-wasm 1.2.0 是现成、可重复安装、经过本项目实测的浏览器构建。自建 26.06 WASM 需要 Emscripten 工具链与额外验证（见 [docs/BUILDING-WASM.md](docs/BUILDING-WASM.md)），且 7z-wasm 的补丁只针对其 `Alone2` 构建。24.09 在**归档创建路径**没有已知 CVE（见 §5）；SFX 解压端使用最新 26.06。升级仍是推荐的后续工作。
 
-## 3. 官方 7-Zip 26.06 SFX
+## 3. Element Plus 前端生态
+
+- **Element Plus 2.14.9**（MIT）：Card、Form、Input、Select、Radio、Switch、Table、Steps、Progress、Result、Descriptions、Dialog、Alert、Tag、Tooltip、Collapse 等企业级组件。
+- **@element-plus/icons-vue 2.3.2**（MIT）：仅导入使用的图标，Vite tree-shaking。
+- **unplugin-vue-components 32.1.0**（MIT）：`ElementPlusResolver({ importStyle: 'css' })` 按需引入组件与 CSS；生成的 `src/components.d.ts` 已提交，保证干净 checkout 的 `vue-tsc` 可类型检查。
+- 主题：Element Plus 官方 dark CSS variables + Web7z 自定义品牌色/卡片/布局覆盖；不引入远程字体或 CDN。
+- 构建体积（本机 `pnpm build`，gzip）：JS 约 **171 KiB**，CSS 约 **23 KiB**；未全局注册整库。
+- 除 Element Plus 外未引入 Pinia/VueUse/额外 UI 模板库：单页面状态简单，避免与核心需求无关的依赖；现代组合式 API + Element Plus 已覆盖。
+
+## 4. 官方 7-Zip 26.06 SFX
 
 - 官方发布：<https://github.com/ip7z/7zip/releases/tag/26.06>（2026-11-06）
 - 安装包：`7z2606-x64.exe`
@@ -58,7 +70,7 @@
 
 **架构说明**：官方 26.06 x64 安装包里提供的 GUI SFX 仍是 x86；它通过 WoW64 在 64 位 Windows 上运行。没有发现官方发布的原生 x64 GUI `7z.sfx`。本项目按任务要求优先“可获取且经过验证的官方模块”，不自行编译/重设计 SFX。
 
-## 4. 评估后未采用的项目
+## 5. 评估后未采用的项目
 
 ### un7z-opfs 1.0.2
 
@@ -78,7 +90,7 @@
 - `7z-wasm` 的 UMD/ESM 均评估过；选择 ESM 产物 + `WORKERFS` + Worker-per-task。
 - 没有引入 `vue-i18n`、UI 组件库、状态管理库或前端加密库：界面与 i18n 需求简单，避免无关依赖。
 
-## 5. 安全漏洞评估（7-Zip 24.09 → 26.06）
+## 6. 安全漏洞评估（7-Zip 24.09 → 26.06）
 
 在 24.09 到 26.06 的窗口内，公开数据库中共有 **18 个 CVE** 与本产品相关（NVD keyword/CPE、GitHub advisories、7-Zip history 交叉核对）。完整表见内部研究记录；关键项：
 
@@ -102,7 +114,7 @@
 
 参考：<https://www.7-zip.org/history.txt>、<https://nvd.nist.gov/>、ZDI/GHSL/VulnCheck 公告（逐 CVE 链接见研究记录与 [SECURITY.md](SECURITY.md)）。
 
-## 6. 供应链与可复现性
+## 7. 供应链与可复现性
 
 - `package.json` 所有依赖使用**精确版本**（无 `^`/`~`）；`pnpm-lock.yaml` 与 `pnpm-workspace.yaml` 已提交。
 - `scripts/sync-assets.mjs` 在每次 `dev`/`build` 前：
@@ -118,7 +130,7 @@
 
 固定 hash 汇总见 [assets.manifest.json](assets.manifest.json)。
 
-## 7. 浏览器兼容性
+## 8. 浏览器兼容性
 
 - 已在 Windows 11 + Chrome/Edge 158（Chromium）实测。
 - 依赖：ES2022、模块 Worker、`File`/`Blob`、`FileReaderSync`（WORKERFS 内部）、Web Crypto（`getRandomValues` + `subtle.digest`）、动态 `import()`。
@@ -126,7 +138,7 @@
 - Firefox/Safari 未实测。Safari 对 `FileReaderSync`/模块 Worker/`?url` 静态资源的支持可能不同；在声明支持前应补 E2E。
 - 不使用 SharedArrayBuffer/多线程 WASM，因此不需要 COOP/COEP 响应头。
 
-## 8. 许可证义务摘要
+## 9. 许可证义务摘要
 
 - **7z-wasm JS/WASM**：LGPL-2.1-or-later + unRAR 限制。分发时必须：
   - 附带 LGPL 与 unRAR 文本；

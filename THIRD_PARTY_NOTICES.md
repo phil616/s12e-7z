@@ -67,9 +67,11 @@
 | 组件 | 版本 | 许可证 | 版权/链接 |
 |---|---|---|---|
 | Vue | 3.5.13 | MIT | <https://github.com/vuejs/core>；[LICENSES/Vue-LICENSE.txt](LICENSES/Vue-LICENSE.txt) |
+| Element Plus | 2.14.9 | MIT | <https://github.com/element-plus/element-plus>；[LICENSES/ElementPlus-LICENSE.txt](LICENSES/ElementPlus-LICENSE.txt) |
+| @element-plus/icons-vue | 2.3.2 | MIT | <https://github.com/element-plus/element-plus-icons>；[LICENSES/ElementPlusIcons-LICENSE.txt](LICENSES/ElementPlusIcons-LICENSE.txt) |
 | 7z-wasm | 1.2.0 | 见 §1 | <https://github.com/use-strict/7z-wasm> |
 
-Vue 的 MIT 文本已附；Vue 运行时被打包进 `dist/assets/*.js`，保留其版权与许可声明。
+Element Plus 的运行时组件会被按需打包进 `dist/assets/*.js` 与 `dist/assets/*.css`；保留其 MIT 版权与许可声明。Vue 的 MIT 文本已附；Vue 运行时同样被打包。
 
 ## 4. 构建/测试/部署工具（不进入浏览器运行时，除 Caddy 外）
 
@@ -81,6 +83,7 @@ Vue 的 MIT 文本已附；Vue 运行时被打包进 `dist/assets/*.js`，保留
 | vue-tsc | 2.2.0 | MIT | Vue 类型检查 |
 | Vitest | 2.1.8 | MIT | 测试 |
 | Playwright | 1.49.1 | Apache-2.0 | 浏览器 E2E |
+| unplugin-vue-components | 32.1.0 | MIT | Element Plus 按需引入（构建期） |
 | Caddy | 2.8.4（Docker 运行镜像） | Apache-2.0 | 静态托管；见 [LICENSES/Apache-2.0.txt](LICENSES/Apache-2.0.txt) |
 | Node.js / pnpm | 构建环境 | MIT / 各自许可证 | 仅构建，不随前端分发 |
 
