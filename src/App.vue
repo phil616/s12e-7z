@@ -50,7 +50,6 @@ const settings = reactive({
   baseName: defaultBaseName(),
   level: 5 as CompressionLevel,
   sourceType: 'single' as SourceType,
-  encrypt: true,
   encryptHeader: true,
   password: '',
   confirm: '',
@@ -60,7 +59,8 @@ const maxTotalBytes = resolveMaxTotalMb() * 1024 * 1024
 const maxTotalLabel = formatBytes(maxTotalBytes)
 const totalBytes = computed(() => totalSize(files.value))
 const tooLarge = computed(() => totalBytes.value > maxTotalBytes)
-const modeSummary = computed(() => t.value.modes.summary(settings.sourceType, settings.encrypt))
+const encrypted = computed(() => settings.password.length > 0)
+const modeSummary = computed(() => t.value.modes.summary(settings.sourceType, encrypted.value))
 
 const phase = ref<UiPhase>('idle')
 const stage = ref<TaskStage | null>(null)
@@ -76,11 +76,12 @@ let timer: number | undefined
 let startedAt = 0
 
 const running = computed(() => isRunningPhase(phase.value))
-const encryptionReady = computed(
-  () => !settings.encrypt || (settings.password.length > 0 && settings.password === settings.confirm),
-)
+const passwordReady = computed(() => {
+  if (settings.password.length === 0) return settings.confirm.length === 0
+  return settings.password === settings.confirm
+})
 const canStart = computed(
-  () => !running.value && files.value.length > 0 && !tooLarge.value && encryptionReady.value,
+  () => !running.value && files.value.length > 0 && !tooLarge.value && passwordReady.value,
 )
 const startHint = computed(() => {
   if (running.value) return ''
@@ -88,8 +89,7 @@ const startHint = computed(() => {
   if (tooLarge.value) {
     return t.value.files.tooLarge(formatBytes(totalBytes.value), maxTotalLabel)
   }
-  if (settings.encrypt && !settings.password) return t.value.settings.required
-  if (settings.encrypt && settings.password !== settings.confirm) return t.value.settings.mismatch
+  if (!passwordReady.value) return t.value.settings.mismatch
   return ''
 })
 
@@ -185,7 +185,7 @@ async function generate(): Promise<void> {
       baseName: sanitizeBaseName(settings.baseName),
       level: settings.level,
       sourceType: settings.sourceType,
-      encrypt: settings.encrypt,
+      encrypt: encrypted.value,
       encryptHeader: settings.encryptHeader,
       password: settings.password,
     },
@@ -257,20 +257,6 @@ watch(
   () => {
     if (files.value.length > 0) files.value = []
     selectionError.value = null
-    clearResult()
-  },
-)
-
-watch(
-  () => settings.encrypt,
-  (encrypting) => {
-    if (encrypting) {
-      settings.encryptHeader = true
-    } else {
-      settings.password = ''
-      settings.confirm = ''
-      settings.encryptHeader = false
-    }
     clearResult()
   },
 )
@@ -366,7 +352,6 @@ onBeforeUnmount(() => {
           v-model:format="settings.format"
           v-model:base-name="settings.baseName"
           v-model:level="settings.level"
-          v-model:encrypt="settings.encrypt"
           v-model:encrypt-header="settings.encryptHeader"
           v-model:password="settings.password"
           v-model:confirm="settings.confirm"
@@ -379,8 +364,8 @@ onBeforeUnmount(() => {
             <div class="action-name">
               <span class="mono">{{ finalFileName(settings.baseName, settings.format) }}</span>
               <el-tag effect="plain" round>{{ modeSummary }}</el-tag>
-              <el-tag :type="settings.encrypt ? 'success' : 'warning'" effect="plain" round>
-                {{ settings.encrypt ? t.modes.encryptedTag : t.modes.unencryptedTag }}
+              <el-tag :type="encrypted ? 'success' : 'warning'" effect="plain" round>
+                {{ encrypted ? t.modes.encryptedTag : t.modes.unencryptedTag }}
               </el-tag>
               <span v-if="files.length" class="muted">
                 {{ t.files.count(files.length) }} · {{ formatBytes(totalBytes) }}
@@ -416,7 +401,7 @@ onBeforeUnmount(() => {
           :stage="stage"
           :format="settings.format"
           :source-type="settings.sourceType"
-          :encrypted="settings.encrypt"
+          :encrypted="encrypted"
           :elapsed-seconds="elapsed"
           :result="result"
           :error="error"

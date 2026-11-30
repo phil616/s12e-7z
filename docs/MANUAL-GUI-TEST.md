@@ -32,7 +32,7 @@ Get-FileHash .\manual-test.pdf -Algorithm SHA256
 2. 输出格式选择 **Windows EXE**。
 3. 输出文件名填 `manual-test`（最终为 `manual-test.exe`）。
 4. 压缩等级保持 **5 · 标准**。
-5. 加密模式输入密码 `Manual-Test-2026`，确认密码相同，保持“加密文件名（-mhe=on）”勾选；不加密模式关闭“加密压缩”，无需密码。
+5. 加密模式输入密码 `Manual-Test-2026`，确认密码相同，保持“加密文件名（-mhe=on）”勾选；不加密模式将密码与确认密码**都留空**，无需任何额外开关。
 6. 点击“开始生成”，等待结果卡片出现。
 7. 点击“下载文件”，把 `manual-test.exe` 保存到一个**空文件夹**，例如 `C:\Temp\web7z-manual\`。
 

@@ -1,6 +1,6 @@
 {
   "name": "web7z",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "type": "module",
   "description": "Browser-only 7-Zip compression/encryption and Windows self-extracting archive generator",

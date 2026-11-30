@@ -6,7 +6,6 @@ import { extractWithWasm, listWithWasm, sha256 } from '../shared/sevenzip'
 import {
   downloadTo,
   fillPassword,
-  setEncryption,
   setSourceType,
   startAndWait,
   useChinese,
@@ -33,7 +32,6 @@ test('supports single file and folder, with and without encryption', async ({ pa
 
     // 1) single file, no encryption
     await setSourceType(page, '单文件')
-    await setEncryption(page, false)
     await page.locator('input[type="file"]').first().setInputFiles([SINGLE])
     await page.locator('#output-name').fill('single-plain')
     await startAndWait(page)
@@ -45,7 +43,6 @@ test('supports single file and folder, with and without encryption', async ({ pa
 
     // 2) single file, encrypted
     await page.getByRole('button', { name: '新建任务' }).click()
-    await setEncryption(page, true)
     await fillPassword(page, PASSWORD)
     await page.locator('#output-name').fill('single-encrypted')
     await startAndWait(page)
@@ -55,9 +52,9 @@ test('supports single file and folder, with and without encryption', async ({ pa
     expect(sha256(singleEncryptedExtract.files[SINGLE.name])).toBe(sha256(SINGLE.buffer))
     expect((await extractWithWasm(singleEncrypted, 'wrong-password', true)).ok).toBe(false)
 
-    // 3) folder, no encryption
+    // 3) folder, no encryption (clear the password retained from the encrypted task)
+    await page.getByRole('button', { name: '新建任务' }).click()
     await setSourceType(page, '目录')
-    await setEncryption(page, false)
     await page.locator('input[webkitdirectory]').setInputFiles(root)
     await expect(page.locator('.file-summary')).toContainText('3 个文件')
     await page.locator('#output-name').fill('folder-plain')
@@ -74,7 +71,6 @@ test('supports single file and folder, with and without encryption', async ({ pa
 
     // 4) folder, encrypted
     await page.getByRole('button', { name: '新建任务' }).click()
-    await setEncryption(page, true)
     await fillPassword(page, PASSWORD)
     await page.locator('#output-name').fill('folder-encrypted')
     await startAndWait(page)

@@ -28,13 +28,13 @@ const sourceType = defineModel<SourceType>('sourceType', { required: true })
 const format = defineModel<OutputFormat>('format', { required: true })
 const baseName = defineModel<string>('baseName', { required: true })
 const level = defineModel<CompressionLevel>('level', { required: true })
-const encrypt = defineModel<boolean>('encrypt', { required: true })
 const encryptHeader = defineModel<boolean>('encryptHeader', { required: true })
 const password = defineModel<string>('password', { required: true })
 const confirm = defineModel<string>('confirm', { required: true })
 
+const encrypted = computed(() => password.value.length > 0)
 const suffix = computed(() => ARCHIVE_EXTENSIONS[format.value])
-const modeSummary = computed(() => props.t.modes.summary(sourceType.value, encrypt.value))
+const modeSummary = computed(() => props.t.modes.summary(sourceType.value, encrypted.value))
 const sourceDescription = computed(() => {
   if (sourceType.value === 'single') return props.t.modes.singleDesc
   if (sourceType.value === 'multi') return props.t.modes.multiDesc
@@ -43,14 +43,10 @@ const sourceDescription = computed(() => {
 const formatDescription = computed(() =>
   format.value === 'exe' ? props.t.settings.formatExeDesc : props.t.settings.format7zDesc,
 )
-const confirmError = computed(() =>
-  confirm.value.length > 0 && password.value !== confirm.value ? props.t.settings.mismatch : '',
-)
-const passwordError = computed(() =>
-  encrypt.value && password.value.length === 0 && confirm.value.length > 0
-    ? props.t.settings.required
-    : '',
-)
+const confirmError = computed(() => {
+  if (password.value.length === 0 && confirm.value.length === 0) return ''
+  return password.value === confirm.value ? '' : props.t.settings.mismatch
+})
 
 function onGenerate(bits: PasswordBits): void {
   try {
@@ -79,7 +75,7 @@ async function copyPassword(): Promise<void> {
     <template #header>
       <div class="card-heading">
         <span>{{ t.settings.title }}</span>
-        <el-tag :type="encrypt ? 'success' : 'warning'" effect="dark" round>
+        <el-tag :type="encrypted ? 'success' : 'info'" effect="dark" round>
           {{ modeSummary }}
         </el-tag>
       </div>
@@ -137,65 +133,55 @@ async function copyPassword(): Promise<void> {
         </el-select>
       </el-form-item>
 
-      <el-form-item :label="t.modes.encrypt">
-        <div class="encrypt-row">
-          <el-switch v-model="encrypt" :disabled="disabled" />
-          <el-tag :type="encrypt ? 'success' : 'info'" effect="plain" round>
-            {{ encrypt ? t.modes.encryptOn : t.modes.encryptOff }}
-          </el-tag>
-          <el-tooltip :content="t.modes.encryptionHint" placement="top">
-            <el-icon class="info-icon"><InfoFilled /></el-icon>
-          </el-tooltip>
-        </div>
+      <p class="hint form-hint password-hint">{{ t.settings.passwordOptional }}</p>
+
+      <el-form-item :label="t.settings.password">
+        <el-input
+          id="password"
+          v-model="password"
+          type="password"
+          show-password
+          :placeholder="t.settings.passwordPlaceholder"
+          :disabled="disabled"
+          autocomplete="new-password"
+          spellcheck="false"
+          maxlength="256"
+        >
+          <template #append>
+            <el-button
+              :icon="CopyDocument"
+              :disabled="disabled || !password"
+              :aria-label="t.settings.copy"
+              @click="copyPassword"
+            />
+          </template>
+        </el-input>
       </el-form-item>
 
-      <template v-if="encrypt">
-        <el-form-item :label="t.settings.password" :error="passwordError">
-          <el-input
-            id="password"
-            v-model="password"
-            type="password"
-            show-password
-            :placeholder="t.settings.passwordPlaceholder"
-            :disabled="disabled"
-            autocomplete="new-password"
-            spellcheck="false"
-            maxlength="256"
-          >
-            <template #append>
-              <el-button
-                :icon="CopyDocument"
-                :disabled="disabled || !password"
-                :aria-label="t.settings.copy"
-                @click="copyPassword"
-              />
-            </template>
-          </el-input>
-        </el-form-item>
+      <el-form-item :label="t.settings.confirm" :error="confirmError">
+        <el-input
+          id="confirm-password"
+          v-model="confirm"
+          type="password"
+          show-password
+          :placeholder="t.settings.confirmPlaceholder"
+          :disabled="disabled"
+          autocomplete="new-password"
+          spellcheck="false"
+          maxlength="256"
+        />
+      </el-form-item>
 
-        <el-form-item :label="t.settings.confirm" :error="confirmError">
-          <el-input
-            id="confirm-password"
-            v-model="confirm"
-            type="password"
-            show-password
-            :placeholder="t.settings.confirmPlaceholder"
-            :disabled="disabled"
-            autocomplete="new-password"
-            spellcheck="false"
-            maxlength="256"
-          />
-        </el-form-item>
+      <div class="random-row">
+        <el-button :icon="MagicStick" :disabled="disabled" @click="onGenerate(128)">
+          {{ t.settings.generate128 }}
+        </el-button>
+        <el-button :icon="MagicStick" :disabled="disabled" @click="onGenerate(256)">
+          {{ t.settings.generate256 }}
+        </el-button>
+      </div>
 
-        <div class="random-row">
-          <el-button :icon="MagicStick" :disabled="disabled" @click="onGenerate(128)">
-            {{ t.settings.generate128 }}
-          </el-button>
-          <el-button :icon="MagicStick" :disabled="disabled" @click="onGenerate(256)">
-            {{ t.settings.generate256 }}
-          </el-button>
-        </div>
-
+      <template v-if="encrypted">
         <el-form-item>
           <div class="header-encryption-row">
             <el-switch v-model="encryptHeader" :disabled="disabled" />
@@ -218,7 +204,7 @@ async function copyPassword(): Promise<void> {
       <el-alert
         v-else
         class="settings-alert"
-        type="warning"
+        type="info"
         :closable="false"
         show-icon
         :title="t.settings.unencryptedNote"

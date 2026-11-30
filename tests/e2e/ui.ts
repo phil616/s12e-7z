@@ -23,17 +23,6 @@ export async function chooseFormat(page: Page, format: '7z' | 'exe'): Promise<vo
   await page.locator('.settings-card .mode-group').nth(1).getByText(label, { exact: true }).click()
 }
 
-export async function setEncryption(page: Page, enabled: boolean): Promise<void> {
-  const control = page.locator('.encrypt-row .el-switch')
-  const checked = await control.evaluate((element) => element.classList.contains('is-checked'))
-  if (checked !== enabled) await control.click()
-  if (enabled) {
-    await expect(control).toHaveClass(/is-checked/)
-  } else {
-    await expect(control).not.toHaveClass(/is-checked/)
-  }
-}
-
 export async function fillPassword(page: Page, password: string): Promise<void> {
   await page.locator('#password').fill(password)
   await page.locator('#confirm-password').fill(password)

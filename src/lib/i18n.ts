@@ -10,7 +10,7 @@ const zh = {
     localBadge: '100% 本地处理',
     language: 'English',
     securityButton: '安全说明',
-    version: 'v0.2.0',
+    version: 'v0.2.1',
   },
   privacy: {
     headline: '所有文件均在本地处理，不会上传。',
@@ -33,10 +33,10 @@ const zh = {
     singleDesc: '压缩一个文件，保留文件名',
     multiDesc: '压缩多个文件，保留各自文件名',
     folderDesc: '压缩整个目录，保留相对路径',
-    encrypt: '加密压缩',
+    encrypt: '密码加密（可选）',
     encryptOn: '加密',
     encryptOff: '不加密',
-    encryptionHint: '开启后使用 7z 原生 AES-256；关闭后生成普通 7z/EXE。',
+    encryptionHint: '输入密码即启用 7z AES-256；留空密码则生成普通归档。',
     encryptedTag: '已加密',
     unencryptedTag: '未加密',
     summary: (source: SourceType, encrypted: boolean) =>
@@ -77,10 +77,10 @@ const zh = {
       5: '5 · 标准（默认）',
       9: '9 · 最大',
     } as Record<CompressionLevel, string>,
-    password: '密码',
-    passwordPlaceholder: '输入用于加密的密码',
+    password: '密码（可选）',
+    passwordPlaceholder: '留空则不加密，输入密码则启用 AES-256',
     confirm: '确认密码',
-    confirmPlaceholder: '再次输入密码',
+    confirmPlaceholder: '再次输入密码（可留空）',
     generate128: '随机 128 位',
     generate256: '随机 256 位',
     copy: '复制',
@@ -88,13 +88,15 @@ const zh = {
     copyFailed: '复制失败，请手动选择密码',
     mismatch: '两次输入的密码不一致',
     required: '请输入密码',
+    passwordOptional:
+      '密码是可选功能：不输入密码时只压缩、不加密；输入密码后才启用 7z 原生 AES-256。',
     headerEncryption: '加密文件名（-mhe=on）',
     headerEncryptionHint:
       '隐藏归档内的文件与目录名。关闭后，任何人在不知道密码时也能看到文件名。',
     cryptoNote:
       '使用 7z 原生 AES-256-CBC 加密与 7-Zip 内置密钥派生，不是 AES-GCM 等认证加密。安全性取决于密码强度。',
     unencryptedNote:
-      '当前为不加密压缩：归档不提供机密性，任何拿到文件的人都能查看内容。',
+      '未输入密码：将生成不加密归档，任何拿到文件的人都能查看内容。',
     exeWarning:
       '生成的 EXE 没有 Authenticode 签名，可能触发 Windows SmartScreen 或杀毒软件提示。请勿关闭系统安全机制来绕过提示。',
   },
@@ -199,7 +201,7 @@ const en: Messages = {
     localBadge: '100% local',
     language: '中文',
     securityButton: 'Security',
-    version: 'v0.2.0',
+    version: 'v0.2.1',
   },
   privacy: {
     headline: 'All files are processed locally. Nothing is uploaded.',
@@ -222,10 +224,10 @@ const en: Messages = {
     singleDesc: 'Compress one file, keep its name',
     multiDesc: 'Compress several files, keep their names',
     folderDesc: 'Compress a folder tree, keep relative paths',
-    encrypt: 'Encrypted compression',
+    encrypt: 'Password encryption (optional)',
     encryptOn: 'Encrypted',
     encryptOff: 'Not encrypted',
-    encryptionHint: 'Uses native 7z AES-256 when on; off creates a plain 7z/EXE.',
+    encryptionHint: 'Enter a password to enable 7z AES-256; leave it empty for a plain archive.',
     encryptedTag: 'Encrypted',
     unencryptedTag: 'Not encrypted',
     summary: (source: SourceType, encrypted: boolean) =>
@@ -267,10 +269,10 @@ const en: Messages = {
       5: '5 · Normal (default)',
       9: '9 · Maximum',
     } as Record<CompressionLevel, string>,
-    password: 'Password',
-    passwordPlaceholder: 'Password used for encryption',
+    password: 'Password (optional)',
+    passwordPlaceholder: 'Leave empty for no encryption, or enter a password for AES-256',
     confirm: 'Confirm password',
-    confirmPlaceholder: 'Enter the password again',
+    confirmPlaceholder: 'Enter the password again (optional)',
     generate128: 'Random 128-bit',
     generate256: 'Random 256-bit',
     copy: 'Copy',
@@ -278,13 +280,15 @@ const en: Messages = {
     copyFailed: 'Copy failed; select the password manually',
     mismatch: 'Passwords do not match',
     required: 'Enter a password',
+    passwordOptional:
+      'The password is optional: leave it empty to compress without encryption; enter one to enable native 7z AES-256.',
     headerEncryption: 'Encrypt file names (-mhe=on)',
     headerEncryptionHint:
       'Hides file and folder names in the archive. When off, names are visible without the password.',
     cryptoNote:
       'Uses native 7z AES-256-CBC encryption and the 7-Zip key derivation function, not AES-GCM or another AEAD scheme. Security depends on password strength.',
     unencryptedNote:
-      'Plain compression: the archive provides no confidentiality. Anyone with the file can read its contents.',
+      'No password entered: the archive will not be encrypted, and anyone with the file can read its contents.',
     exeWarning:
       'The generated EXE is not Authenticode-signed and may trigger Windows SmartScreen or antivirus warnings. Do not disable system protections to bypass warnings.',
   },
