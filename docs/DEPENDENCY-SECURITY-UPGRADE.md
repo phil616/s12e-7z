@@ -14,10 +14,10 @@ npm 7z-wasm@1.2.0 仍是已发布的最新版本，包含 7-Zip 24.09。当前�
 候选构建使用针对 26.06 的 adapt-26.06.py（严格检查替换片段），不再直接套用 24.09 补丁。工具链镜像已按首次 CI 解析出的 digest 固定。编译与运行验证仍待完成。
  
 ## 合并门槛
-1. 使用 Node.js 24 和 pnpm 12.4.2 运行 `pnpm install --lockfile-only --no-frozen-lockfile`，审查并提交真实的新锁文件（CI 提供候选 artifact）。生产 Dockerfile 继续使用 frozen-lockfile。
+1. 锁文件已使用 CI Run 46413266178 真实生成并校验 SHA-256 后提交；后续 CI 直接执行 frozen-lockfile 安装。
 2. 使用 frozen-lockfile 安装，运行 `pnpm audit`、`pnpm audit --prod`、`pnpm verify:assets`、`pnpm test`、`pnpm build`、`pnpm test:e2e`，处理兼容性问题与传递依赖漏洞。
 3. 构建并审计候选 WASM，检查实际 CLI 版本、随机数来源、独立原生 7-Zip 解密及错误密码拒绝，验证浏览器 WORKERFS、SFX 和大文件行为。
 4. 将经验证的候选 JS/WASM 打包为受控依赖或本地资产，更新实际加载路径、manifest、测试与许可信息，再运行完整测试。禁止仅修改声明版本。
 5. 评估 Caddy 镜像、Vue 等剩余依赖，更新 SBOM 并扫描最终镜像。
  
-本 PR 处于草稿状态：未在本地安装、编译或执行测试；旧锁文件与新 package.json 暂不一致，不能直接合并。CI 不自动写仓库，锁文件及 WASM 候选需人工审查后提交。
+本 PR 仍处于草稿状态：CI Run 46413266178 已通过单元测试、构建、浏览器 E2E（8 通过、1 跳过）、high 级依赖审计及 26.06 WASM 候选构建。锁文件已提交（SHA-256 d3fbcb5ee4b9f52df4d5e1be936a90ebb68110ddbafffd1875cb040f645b8488）。剩余 2 个 moderate 告警和候选 WASM 的实际接入、交叉验证仍待完成。
