@@ -7,13 +7,10 @@ import {
   Files,
   FolderOpened,
   InfoFilled,
+  Lock,
   MagicStick,
 } from '@element-plus/icons-vue'
-import type {
-  CompressionLevel,
-  OutputFormat,
-  SourceType,
-} from '../lib/domain'
+import type { CompressionLevel, OutputFormat, SourceType } from '../lib/domain'
 import { COMPRESSION_LEVELS } from '../lib/domain'
 import { ARCHIVE_EXTENSIONS, sanitizeBaseName } from '../lib/archive'
 import { generateRandomPassword, type PasswordBits } from '../lib/password'
@@ -74,8 +71,8 @@ async function copyPassword(): Promise<void> {
   <el-card class="web-card settings-card" shadow="never">
     <template #header>
       <div class="card-heading">
-        <span>{{ t.settings.title }}</span>
-        <el-tag :type="encrypted ? 'success' : 'info'" effect="dark" round>
+        <h3 class="heading-label"><span class="section-number">02</span>{{ t.settings.title }}</h3>
+        <el-tag :type="encrypted ? 'success' : 'info'" effect="plain" round>
           {{ modeSummary }}
         </el-tag>
       </div>
@@ -108,32 +105,40 @@ async function copyPassword(): Promise<void> {
       </el-form-item>
       <p class="hint form-hint">{{ formatDescription }}</p>
 
-      <el-form-item :label="t.settings.name">
-        <el-input
-          id="output-name"
-          v-model="baseName"
-          :disabled="disabled"
-          maxlength="80"
-          spellcheck="false"
-          autocomplete="off"
-          @blur="baseName = sanitizeBaseName(baseName)"
-        >
-          <template #append>{{ suffix }}</template>
-        </el-input>
-      </el-form-item>
+      <div class="settings-fields">
+        <el-form-item :label="t.settings.name">
+          <el-input
+            id="output-name"
+            v-model="baseName"
+            :disabled="disabled"
+            maxlength="80"
+            spellcheck="false"
+            autocomplete="off"
+            @blur="baseName = sanitizeBaseName(baseName)"
+          >
+            <template #append>{{ suffix }}</template>
+          </el-input>
+        </el-form-item>
 
-      <el-form-item :label="t.settings.level">
-        <el-select id="compression-level" v-model="level" :disabled="disabled" class="full-width">
-          <el-option
-            v-for="value in COMPRESSION_LEVELS"
-            :key="value"
-            :label="t.settings.levels[value]"
-            :value="value"
-          />
-        </el-select>
-      </el-form-item>
+        <el-form-item :label="t.settings.level">
+          <el-select id="compression-level" v-model="level" :disabled="disabled" class="full-width">
+            <el-option
+              v-for="value in COMPRESSION_LEVELS"
+              :key="value"
+              :label="t.settings.levels[value]"
+              :value="value"
+            />
+          </el-select>
+        </el-form-item>
+      </div>
 
-      <p class="hint form-hint password-hint">{{ t.settings.passwordOptional }}</p>
+      <div class="encryption-heading">
+        <h4>
+          <el-icon><Lock /></el-icon>{{ t.workspace.security }}
+        </h4>
+        <span>{{ t.workspace.optional }}</span>
+      </div>
+      <p class="hint password-hint">{{ t.settings.passwordOptional }}</p>
 
       <el-form-item :label="t.settings.password">
         <el-input

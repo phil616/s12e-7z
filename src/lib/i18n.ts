@@ -4,6 +4,24 @@ import type { FileSelectionErrorCode } from './files'
 export type Locale = 'zh' | 'en'
 
 const zh = {
+  workspace: {
+    title: '归档工作台',
+    description: '从文件到归档，一站式完成压缩、加密与自解压打包。',
+    selected: '已选文件',
+    selectedDetail: '待处理的归档源文件',
+    inputSize: '输入总大小',
+    output: '输出格式',
+    outputDetail: 'LZMA2 压缩引擎',
+    selectStep: '选择源文件',
+    configureStep: '配置归档',
+    generateStep: '生成与下载',
+    outputPreview: '输出预览',
+    security: '加密设置',
+    optional: '可选',
+    fileQueue: '文件队列',
+    queueHint: '添加文件后将在此显示，所有处理均在本地完成。',
+    taskHint: '选择文件并完成配置后，点击「开始生成」。',
+  },
   app: {
     title: 'Web7z',
     subtitle: '浏览器内 7-Zip 加密与 Windows 自解压归档',
@@ -14,8 +32,7 @@ const zh = {
   },
   privacy: {
     headline: '所有文件均在本地处理，不会上传。',
-    detail:
-      '文件、密码和归档只存在于当前浏览器内存中；没有后端、遥测、统计代码或第三方 CDN。',
+    detail: '文件、密码和归档只存在于当前浏览器内存中；没有后端、遥测、统计代码或第三方 CDN。',
   },
   info: {
     title: '使用说明与限制',
@@ -91,12 +108,10 @@ const zh = {
     passwordOptional:
       '密码是可选功能：不输入密码时只压缩、不加密；输入密码后才启用 7z 原生 AES-256。',
     headerEncryption: '加密文件名（-mhe=on）',
-    headerEncryptionHint:
-      '隐藏归档内的文件与目录名。关闭后，任何人在不知道密码时也能看到文件名。',
+    headerEncryptionHint: '隐藏归档内的文件与目录名。关闭后，任何人在不知道密码时也能看到文件名。',
     cryptoNote:
       '使用 7z 原生 AES-256-CBC 加密与 7-Zip 内置密钥派生，不是 AES-GCM 等认证加密。安全性取决于密码强度。',
-    unencryptedNote:
-      '未输入密码：将生成不加密归档，任何拿到文件的人都能查看内容。',
+    unencryptedNote: '未输入密码：将生成不加密归档，任何拿到文件的人都能查看内容。',
     exeWarning:
       '生成的 EXE 没有 Authenticode 签名，可能触发 Windows SmartScreen 或杀毒软件提示。请勿关闭系统安全机制来绕过提示。',
   },
@@ -195,6 +210,24 @@ const zh = {
 export type Messages = typeof zh
 
 const en: Messages = {
+  workspace: {
+    title: 'Archive workspace',
+    description: 'Compress, encrypt and package your files in one local workspace.',
+    selected: 'Selected files',
+    selectedDetail: 'Source files ready to archive',
+    inputSize: 'Total input size',
+    output: 'Output format',
+    outputDetail: 'LZMA2 compression engine',
+    selectStep: 'Select files',
+    configureStep: 'Configure archive',
+    generateStep: 'Create & download',
+    outputPreview: 'Output preview',
+    security: 'Encryption settings',
+    optional: 'Optional',
+    fileQueue: 'File queue',
+    queueHint: 'Added files appear here. All processing stays on your device.',
+    taskHint: 'Select files, configure your archive, then click Create archive.',
+  },
   app: {
     title: 'Web7z',
     subtitle: '7-Zip encryption and Windows self-extracting archives in your browser',
@@ -313,8 +346,7 @@ const en: Messages = {
     done: 'Done',
     cancelled: 'Cancelled',
     failed: 'Failed',
-    indeterminate:
-      'Working · 7-Zip WASM runs synchronously, so no honest percentage is available',
+    indeterminate: 'Working · 7-Zip WASM runs synchronously, so no honest percentage is available',
     elapsed: (time: string) => `Elapsed ${time}`,
     cancelHint: 'Cancel terminates the background worker and discards the unfinished archive.',
   },
@@ -398,7 +430,7 @@ export function detectLocale(): Locale {
     // Storage can be disabled; locale detection is non-critical.
   }
   const languages =
-    typeof navigator === 'undefined' ? [] : navigator.languages ?? [navigator.language]
+    typeof navigator === 'undefined' ? [] : (navigator.languages ?? [navigator.language])
   return languages.some((language) => language.toLowerCase().startsWith('zh')) ? 'zh' : 'en'
 }
 

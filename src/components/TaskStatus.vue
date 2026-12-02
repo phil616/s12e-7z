@@ -1,12 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Close, Download, RefreshLeft } from '@element-plus/icons-vue'
-import type {
-  OutputFormat,
-  SourceType,
-  TaskResult,
-  TaskStage,
-} from '../lib/domain'
+import { Close, Download, Monitor, RefreshLeft } from '@element-plus/icons-vue'
+import type { OutputFormat, SourceType, TaskResult, TaskStage } from '../lib/domain'
 import { TASK_STAGES } from '../lib/domain'
 import type { Messages } from '../lib/i18n'
 import type { UiPhase } from '../lib/ui'
@@ -80,15 +75,20 @@ function stageTitle(item: TaskStage): string {
 </script>
 
 <template>
-  <el-card class="web-card task-card" shadow="never">
+  <el-card class="web-card task-card" shadow="never" aria-live="polite" :aria-busy="running">
     <template #header>
       <div class="card-heading">
-        <span>{{ t.task.title }}</span>
+        <h3 class="heading-label">
+          <el-icon><Monitor /></el-icon>{{ t.task.title }}
+        </h3>
         <div class="status-tags">
-          <el-tag effect="plain" round>{{ modeSummary }}</el-tag>
-          <el-tag :type="encrypted ? 'success' : 'warning'" effect="plain" round>
-            {{ encrypted ? t.modes.encryptedTag : t.modes.unencryptedTag }}
-          </el-tag>
+          <el-tag v-if="phase !== 'idle'" effect="plain" round>{{ modeSummary }}</el-tag>
+          <el-tag v-if="phase === 'idle'" type="info" effect="plain">{{ t.task.idle }}</el-tag>
+          <template v-else>
+            <el-tag :type="encrypted ? 'success' : 'warning'" effect="plain" round>
+              {{ encrypted ? t.modes.encryptedTag : t.modes.unencryptedTag }}
+            </el-tag>
+          </template>
           <el-tag v-if="elapsedSeconds > 0" type="info" effect="plain" round>
             {{ t.task.elapsed(formatDuration(elapsedSeconds)) }}
           </el-tag>
@@ -96,12 +96,17 @@ function stageTitle(item: TaskStage): string {
       </div>
     </template>
 
-    <div class="task-status-line">
+    <div v-if="phase !== 'idle'" class="task-status-line">
       <el-tag :type="statusType" effect="dark" round>{{ statusLabel }}</el-tag>
     </div>
 
     <template v-if="running">
-      <el-steps :active="activeStep" :process-status="stepStatus" finish-status="success" align-center>
+      <el-steps
+        :active="activeStep"
+        :process-status="stepStatus"
+        finish-status="success"
+        align-center
+      >
         <el-step v-for="item in visibleStages" :key="item" :title="stageTitle(item)" />
       </el-steps>
       <el-progress
@@ -139,7 +144,12 @@ function stageTitle(item: TaskStage): string {
           </el-descriptions>
           <p class="hint result-note">{{ resultNote }}</p>
           <div class="result-actions">
-            <el-button type="primary" :icon="Download" :disabled="!downloadUrl" @click="emit('download')">
+            <el-button
+              type="primary"
+              :icon="Download"
+              :disabled="!downloadUrl"
+              @click="emit('download')"
+            >
               {{ t.result.download }}
             </el-button>
             <el-button :icon="RefreshLeft" @click="emit('newTask')">
@@ -176,6 +186,15 @@ function stageTitle(item: TaskStage): string {
       </el-result>
     </template>
 
-    <el-empty v-else :description="t.task.idle" :image-size="64" />
+    <div v-else class="task-idle">
+      <div class="task-idle-icon">
+        <el-icon><Monitor /></el-icon>
+      </div>
+      <div>
+        <strong>{{ t.task.idle }}</strong>
+        <p>{{ t.workspace.taskHint }}</p>
+      </div>
+      <span class="idle-indicator" aria-hidden="true"><i></i><i></i><i></i></span>
+    </div>
   </el-card>
 </template>

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { Delete, DocumentAdd, FolderOpened, UploadFilled } from '@element-plus/icons-vue'
+import {
+  Delete,
+  DocumentAdd,
+  Files,
+  FolderOpened,
+  Lock,
+  UploadFilled,
+} from '@element-plus/icons-vue'
 import type { Messages } from '../lib/i18n'
 import type { SelectedFile, SourceType } from '../lib/domain'
 import {
@@ -94,8 +101,9 @@ async function onDrop(event: DragEvent): Promise<void> {
   <el-card class="web-card file-card" shadow="never">
     <template #header>
       <div class="card-heading">
-        <span>{{ t.files.title }}</span>
-        <el-tag v-if="files.length" type="info" effect="dark" round>
+        <h3 class="heading-label"><span class="section-number">01</span>{{ t.files.title }}</h3>
+        <span v-if="!files.length" class="section-code">SOURCE FILES</span>
+        <el-tag v-if="files.length" type="info" effect="plain" round>
           {{ t.files.count(files.length) }}
         </el-tag>
       </div>
@@ -109,9 +117,16 @@ async function onDrop(event: DragEvent): Promise<void> {
       @dragleave.prevent="onDragLeave"
       @drop.prevent="onDrop"
     >
-      <el-icon class="drop-icon"><UploadFilled /></el-icon>
+      <div class="upload-symbol" aria-hidden="true">
+        <el-icon class="drop-icon"><UploadFilled /></el-icon>
+      </div>
       <p class="drop-title">{{ dropText }}</p>
-      <el-button :icon="isFolderMode ? FolderOpened : DocumentAdd" :disabled="disabled" @click="openPicker">
+      <el-button
+        class="choose-button"
+        :icon="isFolderMode ? FolderOpened : DocumentAdd"
+        :disabled="disabled"
+        @click="openPicker"
+      >
         {{ isFolderMode ? t.files.chooseFolder : t.files.chooseFiles }}
       </el-button>
       <p class="drop-limit">{{ t.files.limit(limitLabel) }}</p>
@@ -147,6 +162,7 @@ async function onDrop(event: DragEvent): Promise<void> {
 
     <div class="file-summary">
       <div class="file-summary-left">
+        <span class="queue-label">{{ t.workspace.fileQueue }}</span>
         <el-tag v-if="files.length" effect="plain" round>
           {{ t.files.count(files.length) }}
         </el-tag>
@@ -154,7 +170,13 @@ async function onDrop(event: DragEvent): Promise<void> {
           {{ files.length ? `${t.files.total} ${formatBytes(total)}` : t.files.empty }}
         </span>
       </div>
-      <el-button v-if="files.length" link type="primary" :disabled="disabled" @click="emit('clear')">
+      <el-button
+        v-if="files.length"
+        link
+        type="primary"
+        :disabled="disabled"
+        @click="emit('clear')"
+      >
         {{ t.files.clear }}
       </el-button>
     </div>
@@ -190,7 +212,17 @@ async function onDrop(event: DragEvent): Promise<void> {
       </el-table-column>
     </el-table>
 
-    <p class="hint">{{ t.files.pathNotice }}</p>
-    <p class="hint">{{ t.files.folderNote }}</p>
+    <div v-else class="queue-empty">
+      <el-icon><Files /></el-icon>
+      <span>{{ t.workspace.queueHint }}</span>
+    </div>
+
+    <div class="file-notes">
+      <el-icon><Lock /></el-icon>
+      <div>
+        <p class="hint">{{ t.files.pathNotice }}</p>
+        <p class="hint">{{ t.files.folderNote }}</p>
+      </div>
+    </div>
   </el-card>
 </template>
